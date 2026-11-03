@@ -1,11 +1,107 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
 
-/* Dark mode = the "dark" class on <html>, not just the OS setting, so users can toggle it. */
+/* Tailwind v4: make `dark:` follow the .dark class on <html> (not the OS setting) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ---------- Design tokens: LIGHT ---------- */
 :root {
-  color-scheme: light;
+  --background: #f7faf8;
+  --foreground: #0f1a15;
+  --card: #ffffff;
+  --card-foreground: #0f1a15;
+  --muted: #edf3ef;
+  --muted-foreground: #53645b;
+  --border: #d9e4de;
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --accent: #f59e0b;
+  --accent-foreground: #1c1305;
+  --destructive: #b91c1c;
+  --ring: #059669;
 }
-:root.dark {
-  color-scheme: dark;
+
+/* ---------- Design tokens: DARK ---------- */
+.dark {
+  --background: #09100d;
+  --foreground: #ecfdf5;
+  --card: #0f1a15;
+  --card-foreground: #ecfdf5;
+  --muted: #15231c;
+  --muted-foreground: #9db2a6;
+  --border: #1f3329;
+  --primary: #34d399;
+  --primary-foreground: #052e1f;
+  --accent: #fbbf24;
+  --accent-foreground: #1c1305;
+  --destructive: #f87171;
+  --ring: #34d399;
+}
+
+/* ---------- Connect tokens to Tailwind utilities ---------- */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 30px -12px rgb(4 120 87 / 0.25);
+}
+
+@layer base {
+  /* Tailwind v4 defaults borders to currentColor; we want the token */
+  *,
+  ::after,
+  ::before {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
