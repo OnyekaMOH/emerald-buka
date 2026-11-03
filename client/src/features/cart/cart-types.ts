@@ -3,6 +3,9 @@ import { calcLineTotal } from '@buka/shared';
 /** Most of one meal in one line. (The server allows 50; 20 is plenty for a buka.) */
 export const MAX_LINE_QUANTITY = 20;
 
+/** Most different lines in one cart. Keeps the stored cart small and the page fast. */
+export const MAX_CART_LINES = 30;
+
 /** Same limit as the server's order-item note */
 export const MAX_NOTE_LENGTH = 200;
 
@@ -35,4 +38,13 @@ export function getLineTotal(line: CartLine): number {
     line.addOns.map((addOn) => addOn.price),
     line.quantity,
   );
+}
+
+/**
+ * Identity of a line: same meal + same add-ons (in any order) + same note = same line.
+ * Adding an identical line again raises its quantity instead of creating a duplicate.
+ */
+export function getLineKey(line: CartLine): string {
+  const addOnIds = line.addOns.map((addOn) => addOn.id).sort();
+  return JSON.stringify([line.mealId, addOnIds, line.note]);
 }

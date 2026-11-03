@@ -1,18 +1,25 @@
-import { Check } from 'lucide-react';
+import { Check, Info } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import type { Meal } from '@buka/shared';
 import { Button } from '../../components/ui/Button';
 import { QuantityStepper } from '../../components/ui/QuantityStepper';
 import { formatNaira } from '../../lib/format';
+import { useCart } from '../cart/cart-context';
+import type { AddLineResult } from '../cart/cart-context';
 import { MAX_LINE_QUANTITY, MAX_NOTE_LENGTH, getLineTotal } from '../cart/cart-types';
 import type { CartLine } from '../cart/cart-types';
 import { AddOnPicker } from './AddOnPicker';
 
 export function MealCustomiser({ meal }: { meal: Meal }) {
+  const { addLine } = useCart();
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
-  const [addedLine, setAddedLine] = useState<CartLine | null>(null);
+  // What happened the last time Add was pressed (null = nothing yet, or the choices changed since)
+  const [addResult, setAddResult] = useState<AddLineResult | null>(null);
+  const [addedSummary, setAddedSummary] = useState('');
 
   const soldOut = !meal.isAvailable;
 
@@ -34,23 +41,30 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
   };
   const total = getLineTotal(draftLine);
 
-  // Any change hides the old "selection ready" message
+  // Any change hides the old message
   const toggleAddOn = (addOnId: string) => {
-    setAddedLine(null);
+    setAddResult(null);
     setSelectedIds((previous) =>
       previous.includes(addOnId) ? previous.filter((id) => id !== addOnId) : [...previous, addOnId],
     );
   };
 
   const changeQuantity = (next: number) => {
-    setAddedLine(null);
+    setAddResult(null);
     setQuantity(Math.min(MAX_LINE_QUANTITY, Math.max(1, next)));
   };
 
   const addToCart = () => {
     if (soldOut) return;
-    // STEP 4: this line will be saved in the real cart instead of only being shown below.
-    setAddedLine(draftLine);
+    const result = addLine(draftLine);
+    setAddedSummary(
+      `${draftLine.quantity} × ${draftLine.name}` +
+        (draftLine.addOns.length > 0
+          ? ` with ${draftLine.addOns.map((addOn) => addOn.name).join(', ')}`
+          : '') +
+        `, ${formatNaira(total)}`,
+    );
+    setAddResult(result);
   };
 
   return (
@@ -88,7 +102,7 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
           disabled={soldOut}
           placeholder="For example: less pepper, please"
           onChange={(event) => {
-            setAddedLine(null);
+            setAddResult(null);
             setNote(event.target.value);
           }}
           className="w-full rounded-xl border bg-card p-3 text-sm placeholder:text-muted-foreground disabled:opacity-60"
@@ -128,16 +142,37 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
 
       {/* Always on the page, so screen readers announce the text when it appears */}
       <div aria-live="polite">
-        {addedLine ? (
+        {addResult === 'added' || addResult === 'capped' ? (
           <div className="flex gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
             <Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="space-y-1">
+              <p>
+                <strong>Added to your cart:</strong> {addedSummary}.
+              </p>
+              {addResult === 'capped' ? (
+                <p>
+                  Your cart already had some of this meal, so we stopped at the maximum of{' '}
+                  {MAX_LINE_QUANTITY}.
+                </p>
+              ) : null}
+              <p>
+                <Link to="/cart" className="font-semibold text-primary underline">
+                  View cart
+                </Link>
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        {addResult === 'full' ? (
+          <div className="flex gap-3 rounded-xl border border-red-600/40 bg-red-600/10 p-4 text-sm">
+            <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <p>
-              <strong>Selection ready:</strong> {addedLine.quantity} × {addedLine.name}
-              {addedLine.addOns.length > 0
-                ? ` with ${addedLine.addOns.map((addOn) => addOn.name).join(', ')}`
-                : ''}
-              , {formatNaira(getLineTotal(addedLine))}. The cart is connected in Step 4, so nothing
-              is saved yet.
+              Your cart has the most different items we allow.{' '}
+              <Link to="/cart" className="font-semibold underline">
+                Go to your cart
+              </Link>{' '}
+              to remove something first.
             </p>
           </div>
         ) : null}

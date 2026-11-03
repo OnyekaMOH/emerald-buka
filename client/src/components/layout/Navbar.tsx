@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { Menu, ShoppingBag, X } from 'lucide-react';
+import { useCart } from '../../features/cart/cart-context';
+import { CartCountBadge } from '../../features/cart/CartCountBadge';
 import { ThemeToggle } from '../../features/theme/ThemeToggle';
 import { cn } from '../../lib/cn';
 import { buttonStyles } from '../ui/button-styles';
@@ -26,8 +28,8 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
-  // Placeholder until the cart exists (Step 4)
-  const cartCount: number = 0;
+  // The real cart count (Step 4). The visible number is drawn by <CartCountBadge />.
+  const { itemCount } = useCart();
 
   // Close the mobile menu with the Escape key
   useEffect(() => {
@@ -55,15 +57,11 @@ export function Navbar() {
         <div className="flex items-center gap-1.5">
           <Link
             to="/cart"
-            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+            aria-label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
             className="relative inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <ShoppingBag className="size-5" aria-hidden="true" />
-            {cartCount > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-foreground">
-                {cartCount}
-              </span>
-            ) : null}
+            <CartCountBadge />
           </Link>
 
           <ThemeToggle />
