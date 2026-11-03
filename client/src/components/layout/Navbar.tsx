@@ -5,9 +5,10 @@ import { useCart } from '../../features/cart/cart-context';
 import { CartCountBadge } from '../../features/cart/CartCountBadge';
 import { ThemeToggle } from '../../features/theme/ThemeToggle';
 import { cn } from '../../lib/cn';
-import { buttonStyles } from '../ui/button-styles';
+// import { buttonStyles } from '../ui/button-styles';
 import { Container } from './Container';
 import { Logo } from './Logo';
+import { AccountMenu } from '../../features/auth/AccountMenu';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
@@ -66,12 +67,7 @@ export function Navbar() {
 
           <ThemeToggle />
 
-          <Link
-            to="/login"
-            className={buttonStyles({ size: 'sm', className: 'ml-1 hidden sm:inline-flex' })}
-          >
-            Log in
-          </Link>
+          <AccountMenu variant="desktop" />
 
           <button
             type="button"
@@ -104,13 +100,7 @@ export function Navbar() {
                 {link.label}
               </NavLink>
             ))}
-            <Link
-              to="/login"
-              onClick={close}
-              className={buttonStyles({ className: 'mt-2 w-full' })}
-            >
-              Log in
-            </Link>
+            <AccountMenu variant="mobile" onNavigate={close} />
           </Container>
         </div>
       ) : null}

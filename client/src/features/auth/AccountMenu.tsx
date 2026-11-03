@@ -1,0 +1,121 @@
+import { LogOut, ShieldCheck, User } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { Button } from '../../components/ui/Button';
+import { buttonStyles } from '../../components/ui/button-styles';
+import { useLogout } from './auth-mutations';
+import { useAuth } from './useAuth';
+
+interface AccountMenuProps {
+  /** "desktop" sits in the top bar; "mobile" sits inside the opened mobile menu */
+  variant: 'desktop' | 'mobile';
+  /** Called after a link is used or after logging out (the mobile menu closes itself with it) */
+  onNavigate?: () => void;
+}
+
+function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? fullName;
+}
+
+export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
+  const { user, status } = useAuth();
+  const logout = useLogout();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout.mutate(undefined, {
+      onSettled: () => {
+        onNavigate?.();
+        void navigate('/');
+      },
+    });
+  };
+
+  if (variant === 'desktop') {
+    // While we check the session, show a quiet placeholder so the bar does not jump
+    if (status === 'loading') {
+      return (
+        <span
+          aria-hidden="true"
+          className="ml-1 hidden h-9 w-20 animate-pulse rounded-xl bg-muted sm:block"
+        />
+      );
+    }
+
+    if (!user) {
+      return (
+        <Link
+          to="/login"
+          className={buttonStyles({ size: 'sm', className: 'ml-1 hidden sm:inline-flex' })}
+        >
+          Log in
+        </Link>
+      );
+    }
+
+    return (
+      <div className="ml-1 hidden items-center gap-1 sm:flex">
+        {user.role === 'ADMIN' ? (
+          <Link to="/admin" className={buttonStyles({ variant: 'ghost', size: 'sm' })}>
+            <ShieldCheck className="size-4" aria-hidden="true" />
+            Admin
+          </Link>
+        ) : null}
+        <span className="hidden max-w-32 truncate px-2 text-sm font-semibold lg:block">
+          Hi, {firstName(user.fullName)}
+        </span>
+        <Button variant="ghost" size="sm" onClick={handleLogout} loading={logout.isPending}>
+          <LogOut className="size-4" aria-hidden="true" />
+          Log out
+        </Button>
+      </div>
+    );
+  }
+
+  // ----- mobile -----
+  if (status === 'loading') return null;
+
+  if (!user) {
+    return (
+      <div className="mt-2 grid gap-2">
+        <Link to="/login" onClick={onNavigate} className={buttonStyles({ className: 'w-full' })}>
+          Log in
+        </Link>
+        <Link
+          to="/register"
+          onClick={onNavigate}
+          className={buttonStyles({ variant: 'secondary', className: 'w-full' })}
+        >
+          Create account
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-2 border-t pt-3">
+      <p className="flex items-center gap-2 px-1 text-sm font-semibold">
+        <User className="size-4 text-primary" aria-hidden="true" />
+        {user.fullName}
+      </p>
+      {user.role === 'ADMIN' ? (
+        <Link
+          to="/admin"
+          onClick={onNavigate}
+          className={buttonStyles({ variant: 'secondary', className: 'w-full' })}
+        >
+          <ShieldCheck className="size-4" aria-hidden="true" />
+          Admin
+        </Link>
+      ) : null}
+      <Button
+        variant="secondary"
+        className="w-full"
+        onClick={handleLogout}
+        loading={logout.isPending}
+      >
+        <LogOut className="size-4" aria-hidden="true" />
+        Log out
+      </Button>
+    </div>
+  );
+}
