@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 const email = z.string().trim().toLowerCase().email().max(254);
 
@@ -8,7 +8,7 @@ export const phoneSchema = z
   .trim()
   .min(7)
   .max(20)
-  .regex(/^[0-9+\s()-]+$/, "Enter a valid phone number");
+  .regex(/^[0-9+\s()-]+$/, 'Enter a valid phone number');
 
 export const loginSchema = z
   .object({

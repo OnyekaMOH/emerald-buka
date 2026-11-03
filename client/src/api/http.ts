@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from 'axios';
 
 /**
  * The one Axios instance for the whole app.
@@ -8,8 +8,8 @@ import axios from "axios";
  * - No Authorization header and no token in localStorage: tokens live in httpOnly cookies.
  */
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:4000/api",
+  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api',
   withCredentials: true,
   timeout: 10_000,
-  headers: { "Content-Type": "application/json" },
+  headers: { 'Content-Type': 'application/json' },
 });

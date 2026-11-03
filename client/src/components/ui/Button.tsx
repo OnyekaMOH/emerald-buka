@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes } from "react";
-import { buttonStyles, type ButtonSize, type ButtonVariant } from "./button-styles";
-import { Spinner } from "./Spinner";
+import type { ButtonHTMLAttributes } from 'react';
+import { buttonStyles, type ButtonSize, type ButtonVariant } from './button-styles';
+import { Spinner } from './Spinner';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -15,7 +15,7 @@ export function Button({
   className,
   children,
   disabled,
-  type = "button", // default "button" so it never submits a form by accident
+  type = 'button', // default "button" so it never submits a form by accident
   ...props
 }: ButtonProps) {
   return (

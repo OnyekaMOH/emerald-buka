@@ -9,59 +9,59 @@ import {
   UtensilsCrossed,
   Award,
   LayoutDashboard,
-} from "lucide-react";
-import { Link } from "react-router";
-import { Container } from "../components/layout/Container";
-import { Badge } from "../components/ui/Badge";
-import { buttonStyles } from "../components/ui/button-styles";
-import { Card } from "../components/ui/Card";
-import { ImagePlaceholder } from "../components/ui/ImagePlaceholder";
-import { LOYALTY_NAIRA_PER_POINT, RIDER_DELIVERY_FEE_NGN, SITE } from "../lib/constants";
-import { formatNaira } from "../lib/format";
-import { HERO_IMAGE } from "../mocks/images";
+} from 'lucide-react';
+import { Link } from 'react-router';
+import { Container } from '../components/layout/Container';
+import { Badge } from '../components/ui/Badge';
+import { buttonStyles } from '../components/ui/button-styles';
+import { Card } from '../components/ui/Card';
+import { ImagePlaceholder } from '../components/ui/ImagePlaceholder';
+import { LOYALTY_NAIRA_PER_POINT, RIDER_DELIVERY_FEE_NGN, SITE } from '../lib/constants';
+import { formatNaira } from '../lib/format';
+import { HERO_IMAGE } from '../mocks/images';
 
 const STEPS = [
   {
     icon: UtensilsCrossed,
-    title: "Choose",
-    text: "Browse the menu by category and filter by what you crave.",
+    title: 'Choose',
+    text: 'Browse the menu by category and filter by what you crave.',
   },
-  { icon: SlidersHorizontal, title: "Customise", text: "Pick your sides, extras and add-ons." },
+  { icon: SlidersHorizontal, title: 'Customise', text: 'Pick your sides, extras and add-ons.' },
   {
     icon: CreditCard,
-    title: "Pay",
-    text: "Choose free pickup or rider delivery, then pay at checkout.",
+    title: 'Pay',
+    text: 'Choose free pickup or rider delivery, then pay at checkout.',
   },
   {
     icon: PackageCheck,
-    title: "Track",
-    text: "Follow your order as the restaurant updates its status.",
+    title: 'Track',
+    text: 'Follow your order as the restaurant updates its status.',
   },
 ];
 
 const FEATURES = [
-  { icon: ListFilter, title: "Smart filters", text: "Find exactly what you feel like eating." },
+  { icon: ListFilter, title: 'Smart filters', text: 'Find exactly what you feel like eating.' },
   {
     icon: Repeat,
-    title: "Reorder in a tap",
-    text: "Repeat a previous order without starting over.",
+    title: 'Reorder in a tap',
+    text: 'Repeat a previous order without starting over.',
   },
   {
     icon: Award,
-    title: "Loyalty points",
+    title: 'Loyalty points',
     text: `Earn 1 point for every ${formatNaira(LOYALTY_NAIRA_PER_POINT)} you spend.`,
   },
   {
     icon: Bike,
-    title: "Pickup or rider",
+    title: 'Pickup or rider',
     text: `Pickup is free. Rider delivery is a flat ${formatNaira(RIDER_DELIVERY_FEE_NGN)}.`,
   },
   {
     icon: LayoutDashboard,
-    title: "Owner dashboard",
-    text: "The restaurant manages meals and order statuses.",
+    title: 'Owner dashboard',
+    text: 'The restaurant manages meals and order statuses.',
   },
-  { icon: Moon, title: "Light and dark", text: "Comfortable on every device, day or night." },
+  { icon: Moon, title: 'Light and dark', text: 'Comfortable on every device, day or night.' },
 ];
 
 export function HomePage() {
@@ -89,10 +89,10 @@ export function HomePage() {
               Earn points on every order.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/menu" className={buttonStyles({ size: "lg" })}>
+              <Link to="/menu" className={buttonStyles({ size: 'lg' })}>
                 Browse the menu
               </Link>
-              <Link to="/orders" className={buttonStyles({ variant: "secondary", size: "lg" })}>
+              <Link to="/orders" className={buttonStyles({ variant: 'secondary', size: 'lg' })}>
                 Track an order
               </Link>
             </div>

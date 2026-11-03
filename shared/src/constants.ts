@@ -2,15 +2,15 @@
 export const DELIVERY_FEE = 2000; // naira, flat rider fee
 export const POINTS_PER_NAIRA = 200; // 1 loyalty point per ₦200 of FOOD subtotal
 
-export const ROLES = ["CUSTOMER", "ADMIN"] as const;
-export const FULFILLMENT_TYPES = ["PICKUP", "DELIVERY"] as const;
+export const ROLES = ['CUSTOMER', 'ADMIN'] as const;
+export const FULFILLMENT_TYPES = ['PICKUP', 'DELIVERY'] as const;
 export const ORDER_STATUSES = [
-  "RECEIVED",
-  "PREPARING",
-  "READY_FOR_PICKUP",
-  "OUT_FOR_DELIVERY",
-  "COMPLETED",
-  "CANCELLED",
+  'RECEIVED',
+  'PREPARING',
+  'READY_FOR_PICKUP',
+  'OUT_FOR_DELIVERY',
+  'COMPLETED',
+  'CANCELLED',
 ] as const;
 
 // Derive the TS types FROM the arrays, so list and type can never disagree.

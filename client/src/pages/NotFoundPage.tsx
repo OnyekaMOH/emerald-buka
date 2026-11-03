@@ -1,6 +1,6 @@
-import { Link } from "react-router";
-import { Container } from "../components/layout/Container";
-import { buttonStyles } from "../components/ui/button-styles";
+import { Link } from 'react-router';
+import { Container } from '../components/layout/Container';
+import { buttonStyles } from '../components/ui/button-styles';
 
 export function NotFoundPage() {
   return (

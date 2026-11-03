@@ -1,7 +1,7 @@
-import { z } from "zod";
-import { FULFILLMENT_TYPES, ORDER_STATUSES } from "../constants";
-import { idSchema, paginationQuerySchema } from "./common";
-import { phoneSchema } from "./auth";
+import { z } from 'zod';
+import { FULFILLMENT_TYPES, ORDER_STATUSES } from '../constants';
+import { idSchema, paginationQuerySchema } from './common';
+import { phoneSchema } from './auth';
 
 // Look at what is MISSING: no prices, no totals, no delivery fee, no points.
 // The client never tells the server how much to charge.
@@ -28,15 +28,15 @@ export const createOrderSchema = z
     paymentReference: z.string().trim().min(4).max(60),
   })
   .strict()
-  .refine((o) => o.fulfillment === "PICKUP" || !!o.deliveryAddress, {
-    message: "Delivery address is required for delivery",
-    path: ["deliveryAddress"],
+  .refine((o) => o.fulfillment === 'PICKUP' || !!o.deliveryAddress, {
+    message: 'Delivery address is required for delivery',
+    path: ['deliveryAddress'],
   });
 
 // Admin "move forward" endpoint. CANCELLED is not allowed here; it has its own endpoint.
 export const updateOrderStatusSchema = z
   .object({
-    status: z.enum(["PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "COMPLETED"]),
+    status: z.enum(['PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED']),
   })
   .strict();
 

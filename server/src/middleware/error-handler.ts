@@ -1,6 +1,6 @@
-import type { ErrorRequestHandler } from "express";
-import { ZodError } from "zod";
-import { AppError } from "../lib/app-error";
+import type { ErrorRequestHandler } from 'express';
+import { ZodError } from 'zod';
+import { AppError } from '../lib/app-error';
 
 // Express recognises an error handler by its FOUR parameters. Keep all four, even `_next`.
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
@@ -8,9 +8,9 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({
       success: false,
       error: {
-        code: "VALIDATION_ERROR",
-        message: "Invalid input",
-        details: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid input',
+        details: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       },
     });
     return;
@@ -26,10 +26,10 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
   // Malformed JSON or a body over the size limit
   const status = (err as { status?: number }).status;
-  if (typeof status === "number" && status >= 400 && status < 500) {
+  if (typeof status === 'number' && status >= 400 && status < 500) {
     res.status(status).json({
       success: false,
-      error: { code: status === 413 ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST", message: "Bad request" },
+      error: { code: status === 413 ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST', message: 'Bad request' },
     });
     return;
   }
@@ -38,6 +38,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({
     success: false,
-    error: { code: "INTERNAL_ERROR", message: "Something went wrong" },
+    error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },
   });
 };

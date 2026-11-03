@@ -1,12 +1,12 @@
-import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
-import argon2 from "argon2";
+import 'dotenv/config';
+import { PrismaClient } from '@prisma/client';
+import argon2 from 'argon2';
 import {
   ADDON_TEMPLATES,
   PLACEHOLDER_CATEGORIES,
   PLACEHOLDER_MEALS,
   placeholderImageUrl,
-} from "@buka/shared";
+} from '@buka/shared';
 
 const prisma = new PrismaClient();
 
@@ -15,7 +15,7 @@ async function main() {
   const password = process.env.ADMIN_SEED_PASSWORD;
   if (!email || !password || password.length < 12) {
     throw new Error(
-      "Set ADMIN_SEED_EMAIL and an ADMIN_SEED_PASSWORD of 12+ characters in server/.env",
+      'Set ADMIN_SEED_EMAIL and an ADMIN_SEED_PASSWORD of 12+ characters in server/.env',
     );
   }
 
@@ -24,7 +24,7 @@ async function main() {
   await prisma.user.upsert({
     where: { email },
     update: {},
-    create: { name: "Emerald Buka Admin", email, phone: "0000000000", passwordHash, role: "ADMIN" },
+    create: { name: 'Emerald Buka Admin', email, phone: '0000000000', passwordHash, role: 'ADMIN' },
   });
 
   // 2) Categories. upsert = "create if missing, otherwise update", so the seed is safe to re-run.
@@ -61,7 +61,7 @@ async function main() {
     });
   }
 
-  console.log("Seed complete.");
+  console.log('Seed complete.');
 }
 
 main()

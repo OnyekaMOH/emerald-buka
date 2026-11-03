@@ -1,24 +1,24 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router";
-import { Menu, ShoppingBag, X } from "lucide-react";
-import { ThemeToggle } from "../../features/theme/ThemeToggle";
-import { cn } from "../../lib/cn";
-import { buttonStyles } from "../ui/button-styles";
-import { Container } from "./Container";
-import { Logo } from "./Logo";
+import { useEffect, useState } from 'react';
+import { Link, NavLink } from 'react-router';
+import { Menu, ShoppingBag, X } from 'lucide-react';
+import { ThemeToggle } from '../../features/theme/ThemeToggle';
+import { cn } from '../../lib/cn';
+import { buttonStyles } from '../ui/button-styles';
+import { Container } from './Container';
+import { Logo } from './Logo';
 
 const NAV_LINKS = [
-  { to: "/", label: "Home", end: true },
-  { to: "/menu", label: "Menu", end: false },
-  { to: "/orders", label: "Track order", end: false },
+  { to: '/', label: 'Home', end: true },
+  { to: '/menu', label: 'Menu', end: false },
+  { to: '/orders', label: 'Track order', end: false },
 ];
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
-    "rounded-xl px-3.5 py-2 text-sm font-medium transition-colors",
+    'rounded-xl px-3.5 py-2 text-sm font-medium transition-colors',
     isActive
-      ? "bg-primary/10 text-primary"
-      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      ? 'bg-primary/10 text-primary'
+      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
   );
 }
 
@@ -33,10 +33,10 @@ export function Navbar() {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === 'Escape') setOpen(false);
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
   return (
@@ -55,7 +55,7 @@ export function Navbar() {
         <div className="flex items-center gap-1.5">
           <Link
             to="/cart"
-            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
             className="relative inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <ShoppingBag className="size-5" aria-hidden="true" />
@@ -70,7 +70,7 @@ export function Navbar() {
 
           <Link
             to="/login"
-            className={buttonStyles({ size: "sm", className: "ml-1 hidden sm:inline-flex" })}
+            className={buttonStyles({ size: 'sm', className: 'ml-1 hidden sm:inline-flex' })}
           >
             Log in
           </Link>
@@ -78,7 +78,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             aria-controls="mobile-menu"
             className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
@@ -109,7 +109,7 @@ export function Navbar() {
             <Link
               to="/login"
               onClick={close}
-              className={buttonStyles({ className: "mt-2 w-full" })}
+              className={buttonStyles({ className: 'mt-2 w-full' })}
             >
               Log in
             </Link>

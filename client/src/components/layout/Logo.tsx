@@ -1,6 +1,6 @@
-import { UtensilsCrossed } from "lucide-react";
-import { Link } from "react-router";
-import { SITE } from "../../lib/constants";
+import { UtensilsCrossed } from 'lucide-react';
+import { Link } from 'react-router';
+import { SITE } from '../../lib/constants';
 
 export function Logo() {
   return (

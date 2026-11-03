@@ -1,5 +1,5 @@
-import { Image as ImageIcon } from "lucide-react";
-import { cn } from "../../lib/cn";
+import { Image as ImageIcon } from 'lucide-react';
+import { cn } from '../../lib/cn';
 
 interface ImagePlaceholderProps {
   src?: string | null;
@@ -16,7 +16,7 @@ export function ImagePlaceholder({ src, alt, fixHint, className }: ImagePlacehol
         src={src}
         alt={alt}
         loading="lazy"
-        className={cn("size-full rounded-2xl object-cover", className)}
+        className={cn('size-full rounded-2xl object-cover', className)}
       />
     );
   }
@@ -26,7 +26,7 @@ export function ImagePlaceholder({ src, alt, fixHint, className }: ImagePlacehol
       role="img"
       aria-label={`Placeholder: ${alt}`}
       className={cn(
-        "flex size-full min-h-48 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed bg-muted p-6 text-center text-muted-foreground",
+        'flex size-full min-h-48 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed bg-muted p-6 text-center text-muted-foreground',
         className,
       )}
     >

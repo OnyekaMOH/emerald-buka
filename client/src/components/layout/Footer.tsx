@@ -1,7 +1,7 @@
-import { Link } from "react-router";
-import { SITE } from "../../lib/constants";
-import { Container } from "./Container";
-import { Logo } from "./Logo";
+import { Link } from 'react-router';
+import { SITE } from '../../lib/constants';
+import { Container } from './Container';
+import { Logo } from './Logo';
 
 export function Footer() {
   return (

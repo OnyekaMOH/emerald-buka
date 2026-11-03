@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   THEME_STORAGE_KEY,
   ThemeContext,
@@ -7,17 +7,17 @@ import {
   type ResolvedTheme,
   type Theme,
   type ThemeContextValue,
-} from "./theme-context";
+} from './theme-context';
 
-const DARK_QUERY = "(prefers-color-scheme: dark)";
+const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 /** localStorage is untrusted input (users can edit it) and may be blocked, so validate and guard. */
 function readStoredTheme(): Theme {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    return isTheme(saved) ? saved : "system";
+    return isTheme(saved) ? saved : 'system';
   } catch {
-    return "system"; // storage blocked: the app must still load
+    return 'system'; // storage blocked: the app must still load
   }
 }
 
@@ -27,7 +27,7 @@ function getSystemPrefersDark(): boolean {
 
 /** One small function: theme + device setting -> light or dark */
 function resolveTheme(theme: Theme, systemPrefersDark: boolean): ResolvedTheme {
-  if (theme === "system") return systemPrefersDark ? "dark" : "light";
+  if (theme === 'system') return systemPrefersDark ? 'dark' : 'light';
   return theme;
 }
 
@@ -39,8 +39,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const media = window.matchMedia(DARK_QUERY);
     const onChange = (event: MediaQueryListEvent) => setSystemPrefersDark(event.matches);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
   }, []);
 
   const resolvedTheme = resolveTheme(theme, systemPrefersDark);
@@ -48,7 +48,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Apply to the <html> element. `colorScheme` makes scrollbars and form controls match.
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("dark", resolvedTheme === "dark");
+    root.classList.toggle('dark', resolvedTheme === 'dark');
     root.style.colorScheme = resolvedTheme;
   }, [resolvedTheme]);
 

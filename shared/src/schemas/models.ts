@@ -1,5 +1,5 @@
-import { z } from "zod";
-import { FULFILLMENT_TYPES, ORDER_STATUSES, ROLES } from "../constants";
+import { z } from 'zod';
+import { FULFILLMENT_TYPES, ORDER_STATUSES, ROLES } from '../constants';
 
 const iso = z.string(); // dates travel as ISO strings in JSON
 
@@ -62,7 +62,7 @@ export const orderSchema = z.object({
   deliveryAddress: z.string().nullable(),
   landmark: z.string().nullable(),
   note: z.string().nullable(),
-  paymentStatus: z.enum(["PENDING", "PAID"]),
+  paymentStatus: z.enum(['PENDING', 'PAID']),
   paymentReference: z.string(),
   pointsEarned: z.number().int(),
   cancelReason: z.string().nullable(),

@@ -1,12 +1,12 @@
-import { Monitor, Moon, Sun } from "lucide-react";
-import type { Theme } from "./theme-context";
-import { useTheme } from "./useTheme";
+import { Monitor, Moon, Sun } from 'lucide-react';
+import type { Theme } from './theme-context';
+import { useTheme } from './useTheme';
 
-const NEXT: Record<Theme, Theme> = { light: "dark", dark: "system", system: "light" };
+const NEXT: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' };
 const LABEL: Record<Theme, string> = {
-  light: "light theme",
-  dark: "dark theme",
-  system: "system theme",
+  light: 'light theme',
+  dark: 'dark theme',
+  system: 'system theme',
 };
 const ICON = { light: Sun, dark: Moon, system: Monitor } as const;
 

@@ -1,8 +1,8 @@
-import { Hammer } from "lucide-react";
-import { Link } from "react-router";
-import { Container } from "../components/layout/Container";
-import { Badge } from "../components/ui/Badge";
-import { buttonStyles } from "../components/ui/button-styles";
+import { Hammer } from 'lucide-react';
+import { Link } from 'react-router';
+import { Container } from '../components/layout/Container';
+import { Badge } from '../components/ui/Badge';
+import { buttonStyles } from '../components/ui/button-styles';
 
 export function ComingSoonPage({ title, step }: { title: string; step: string }) {
   return (
@@ -14,7 +14,7 @@ export function ComingSoonPage({ title, step }: { title: string; step: string })
         <Badge tone="accent">{step}</Badge>
         <h1 className="text-3xl font-extrabold">{title}</h1>
         <p className="text-muted-foreground">This page is built in an upcoming step.</p>
-        <Link to="/" className={buttonStyles({ variant: "secondary" })}>
+        <Link to="/" className={buttonStyles({ variant: 'secondary' })}>
           Back to home
         </Link>
       </div>

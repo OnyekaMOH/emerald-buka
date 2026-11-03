@@ -1,13 +1,13 @@
-import { z } from "zod";
-import { idSchema, paginationQuerySchema, queryBoolean } from "./common";
+import { z } from 'zod';
+import { idSchema, paginationQuerySchema, queryBoolean } from './common';
 
 // Only local images (/images/...) or https:// URLs. Blocks javascript: and data: URLs.
 const imageUrl = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => v.startsWith("/images/") || /^https:\/\//i.test(v), {
-    message: "Image must start with /images/ or https://",
+  .refine((v) => v.startsWith('/images/') || /^https:\/\//i.test(v), {
+    message: 'Image must start with /images/ or https://',
   });
 
 // Solution to the optional exercise (try writing it yourself first, then compare).
