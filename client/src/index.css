@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Dark mode = the "dark" class on <html>, not just the OS setting, so users can toggle it. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}

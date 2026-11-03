@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { FULFILLMENT_TYPES, ORDER_STATUSES } from "../constants";
+import { idSchema, paginationQuerySchema } from "./common";
+import { phoneSchema } from "./auth";
+
+// Look at what is MISSING: no prices, no totals, no delivery fee, no points.
+// The client never tells the server how much to charge.
+export const createOrderSchema = z
+  .object({
+    fulfillment: z.enum(FULFILLMENT_TYPES),
+    items: z
+      .array(
+        z
+          .object({
+            mealId: idSchema,
+            quantity: z.number().int().min(1).max(50),
+            addOnIds: z.array(idSchema).max(10),
+            note: z.string().trim().max(200).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(30),
+    contactPhone: phoneSchema,
+    deliveryAddress: z.string().trim().min(5).max(300).optional(),
+    landmark: z.string().trim().max(120).optional(),
+    note: z.string().trim().max(300).optional(),
+    paymentReference: z.string().trim().min(4).max(60),
+  })
+  .strict()
+  .refine((o) => o.fulfillment === "PICKUP" || !!o.deliveryAddress, {
+    message: "Delivery address is required for delivery",
+    path: ["deliveryAddress"],
+  });
+
+// Admin "move forward" endpoint. CANCELLED is not allowed here; it has its own endpoint.
+export const updateOrderStatusSchema = z
+  .object({
+    status: z.enum(["PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "COMPLETED"]),
+  })
+  .strict();
+
+export const cancelOrderSchema = z.object({ reason: z.string().trim().min(3).max(200) }).strict();
+
+export const adminOrderQuerySchema = paginationQuerySchema.extend({
+  status: z.enum(ORDER_STATUSES).optional(),
+  fulfillment: z.enum(FULFILLMENT_TYPES).optional(),
+});
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
+export type AdminOrderQuery = z.infer<typeof adminOrderQuerySchema>;

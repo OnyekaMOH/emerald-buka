@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────── Enums (one value per line) ─────────
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum FulfillmentType {
+  PICKUP
+  DELIVERY
+}
+
+enum OrderStatus {
+  RECEIVED
+  PREPARING
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+}
+
+enum LoyaltyTxType {
+  EARN
+  ADJUSTMENT
+}
+
+// ───────── Users & auth ─────────
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  phone         String
+  passwordHash  String
+  role          Role     @default(CUSTOMER)
+  loyaltyPoints Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orders        Order[]
+  refreshTokens RefreshToken[]
+  loyaltyTxs    LoyaltyTransaction[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ───────── Menu ─────────
+model Category {
+  id        String @id @default(uuid())
+  name      String @unique
+  slug      String @unique
+  sortOrder Int    @default(0)
+  meals     Meal[]
+}
+
+model Meal {
+  id           String    @id @default(uuid())
+  categoryId   String
+  name         String
+  slug         String    @unique
+  description  String
+  price        Int
+  imageUrl     String
+  isSpicy      Boolean   @default(false)
+  isVegetarian Boolean   @default(false)
+  isAvailable  Boolean   @default(true)
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  addOns     AddOn[]
+  orderItems OrderItem[]
+
+  @@index([categoryId, isAvailable])
+}
+
+model AddOn {
+  id          String  @id @default(uuid())
+  mealId      String
+  name        String
+  price       Int     @default(0)
+  isAvailable Boolean @default(true)
+
+  meal Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
+
+  @@index([mealId])
+}
+
+// ───────── Orders ─────────
+model Order {
+  id               String          @id @default(uuid())
+  orderNumber      Int             @unique @default(autoincrement())
+  userId           String
+  status           OrderStatus     @default(RECEIVED)
+  fulfillment      FulfillmentType
+  subtotal         Int
+  deliveryFee      Int
+  total            Int
+  contactPhone     String
+  deliveryAddress  String?
+  landmark         String?
+  note             String?
+  paymentStatus    PaymentStatus   @default(PENDING)
+  paymentReference String
+  pointsEarned     Int             @default(0)
+  cancelReason     String?
+  placedAt         DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items   OrderItem[]
+  events  OrderStatusEvent[]
+  loyalty LoyaltyTransaction[]
+
+  @@index([userId, placedAt])
+  @@index([status, placedAt])
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  mealId    String
+  mealName  String
+  unitPrice Int
+  quantity  Int
+  note      String?
+
+  order  Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  meal   Meal             @relation(fields: [mealId], references: [id], onDelete: Restrict)
+  addOns OrderItemAddOn[]
+
+  @@index([orderId])
+}
+
+model OrderItemAddOn {
+  id          String  @id @default(uuid())
+  orderItemId String
+  addOnId     String?
+  name        String
+  price       Int
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([orderItemId])
+}
+
+model OrderStatusEvent {
+  id          String       @id @default(uuid())
+  orderId     String
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  changedById String?
+  createdAt   DateTime     @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+model LoyaltyTransaction {
+  id        String        @id @default(uuid())
+  userId    String
+  orderId   String?
+  type      LoyaltyTxType
+  points    Int
+  createdAt DateTime      @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, type])
+  @@index([userId, createdAt])
+}
