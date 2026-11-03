@@ -3,6 +3,7 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { ScrollToTop } from '../components/layout/ScrollToTop';
 import { ComingSoonPage } from '../pages/ComingSoonPage';
 import { HomePage } from '../pages/HomePage';
+import { MealDetailPage } from '../pages/MealDetailPage';
 import { MenuPage } from '../pages/MenuPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
@@ -14,10 +15,7 @@ export function AppRouter() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="menu" element={<MenuPage />} />
-          <Route
-            path="menu/:slug"
-            element={<ComingSoonPage title="Meal details" step="Step 3" />}
-          />
+          <Route path="menu/:slug" element={<MealDetailPage />} />
           <Route path="cart" element={<ComingSoonPage title="Your cart" step="Step 4" />} />
           <Route path="login" element={<ComingSoonPage title="Log in" step="Step 6" />} />
           <Route

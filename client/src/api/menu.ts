@@ -15,6 +15,14 @@ export interface MealFilters {
   availableOnly?: boolean | undefined;
 }
 
+/** Thrown when a meal does not exist. The page shows a friendly "not found" screen for it. */
+export class MealNotFoundError extends Error {
+  constructor() {
+    super('Meal not found');
+    this.name = 'MealNotFoundError';
+  }
+}
+
 /** The real server will do this filtering. The mock does it here so the page behaves the same. */
 function matchesFilters(meal: Meal, filters: MealFilters): boolean {
   if (filters.categoryId && meal.categoryId !== filters.categoryId) return false;
@@ -50,4 +58,21 @@ export async function getMeals(filters: MealFilters = {}): Promise<Meal[]> {
   //   const response = await http.get('/meals', { params: filters });
   //   return mealSchema.array().parse(response.data.data);
   // (The real endpoint is paginated; 20 meals fit on one page of up to 50.)
+}
+
+/** One meal by its readable address name ("slug"), for example "jollof-rice" */
+export async function getMeal(slug: string): Promise<Meal> {
+  await mockDelay(MOCK_DELAY_MS);
+  if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
+
+  // The slug comes from the address bar, so it is untrusted: accept only a safe shape.
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new MealNotFoundError();
+
+  const meal = MOCK_MEALS.find((candidate) => candidate.slug === slug);
+  if (!meal) throw new MealNotFoundError();
+  return mealSchema.parse(meal);
+
+  // REAL API LATER (integration step): look the meal up on the server, and turn a 404 answer
+  // into `throw new MealNotFoundError()` (check with axios.isAxiosError(error) and error.response?.status).
+  // See Open Question OQ21 about slug versus id.
 }
