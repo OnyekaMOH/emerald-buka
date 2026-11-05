@@ -1,14 +1,19 @@
+import { Repeat } from 'lucide-react';
 import { Link } from 'react-router';
 import type { PlacedOrder } from '../../api/order-types';
 import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
 import { buttonStyles } from '../../components/ui/button-styles';
 import { Card } from '../../components/ui/Card';
 import { formatNaira } from '../../lib/format';
 import { formatDateTime } from '../../lib/format-date';
 import { OrderStatusBadge } from './OrderStatusBadge';
+import { ReorderResult } from './ReorderResult';
+import { useReorder } from './useReorder';
 
 /** One order in the "My orders" list */
 export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
+  const reorder = useReorder(order.orderNumber);
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const preview = order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ');
 
@@ -38,12 +43,27 @@ export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
         </p>
       </div>
 
-      <Link
-        to={`/orders/${order.orderNumber}`}
-        className={buttonStyles({ variant: 'secondary', size: 'sm' })}
-      >
-        Track order
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" size="sm" loading={reorder.isPending} onClick={reorder.reorder}>
+          <Repeat className="size-4" aria-hidden="true" />
+          Reorder
+        </Button>
+        <Link
+          to={`/orders/${order.orderNumber}`}
+          className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+        >
+          Track order
+        </Link>
+      </div>
+
+      {/* Always on the page so screen readers announce the result; hidden while empty */}
+      <div aria-live="polite" className="w-full empty:hidden">
+        <ReorderResult
+          outcome={reorder.outcome}
+          error={reorder.error}
+          onDismiss={reorder.dismiss}
+        />
+      </div>
     </Card>
   );
 }
