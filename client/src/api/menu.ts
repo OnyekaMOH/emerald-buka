@@ -1,7 +1,8 @@
 import { categorySchema, mealSchema } from '@buka/shared';
 import type { Category, Meal } from '@buka/shared';
 import { MOCK_DELAY_MS, MOCK_FORCE_ERROR } from '../mocks/config';
-import { MOCK_CATEGORIES, MOCK_MEALS } from '../mocks/menu';
+import { MOCK_CATEGORIES } from '../mocks/menu';
+import { getVisibleMockMeals, sortMealsByCategory } from '../mocks/menu-store';
 import { mockDelay } from './mock-delay';
 
 /** Same names as the server's GET /meals query (see the shared mealQuerySchema) */
@@ -51,7 +52,10 @@ export async function getMeals(filters: MealFilters = {}): Promise<Meal[]> {
   await mockDelay(MOCK_DELAY_MS);
   if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
 
-  const result = MOCK_MEALS.filter((meal) => matchesFilters(meal, filters));
+  // Hidden meals are not on the customer menu (the real server will not send them either)
+  const result = sortMealsByCategory(
+    getVisibleMockMeals().filter((meal) => matchesFilters(meal, filters)),
+  );
   return mealSchema.array().parse(result);
 
   // REAL API LATER (integration step): replace the lines above with
@@ -68,7 +72,8 @@ export async function getMeal(slug: string): Promise<Meal> {
   // The slug comes from the address bar, so it is untrusted: accept only a safe shape.
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new MealNotFoundError();
 
-  const meal = MOCK_MEALS.find((candidate) => candidate.slug === slug);
+  // A hidden meal looks exactly like a meal that does not exist
+  const meal = getVisibleMockMeals().find((candidate) => candidate.slug === slug);
   if (!meal) throw new MealNotFoundError();
   return mealSchema.parse(meal);
 

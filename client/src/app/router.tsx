@@ -1,13 +1,15 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '../components/layout/AppLayout';
 import { ScrollToTop } from '../components/layout/ScrollToTop';
+import { AdminLayout } from '../features/admin/AdminLayout';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { CartProvider } from '../features/cart/CartProvider';
 import { AccountPage } from '../pages/AccountPage';
+import { AdminMealFormPage } from '../pages/AdminMealFormPage';
+import { AdminMenuPage } from '../pages/AdminMenuPage';
 import { AdminOrdersPage } from '../pages/AdminOrdersPage';
 import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
-import { ComingSoonPage } from '../pages/ComingSoonPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
 import { MealDetailPage } from '../pages/MealDetailPage';
@@ -43,14 +45,16 @@ export function AppRouter() {
               <Route path="orders/:orderNumber" element={<OrderTrackingPage />} />
             </Route>
 
-            {/* Admins only. A signed-in customer sees "Access denied". */}
+            {/* Admins only. A signed-in customer sees "Access denied". AdminLayout adds the Orders / Menu tabs. */}
             <Route element={<RequireAuth role="ADMIN" />}>
-              <Route path="admin" element={<Navigate to="/admin/orders" replace />} />
-              <Route path="admin/orders" element={<AdminOrdersPage />} />
-              <Route
-                path="admin/*"
-                element={<ComingSoonPage title="Admin dashboard" step="Step 9" />}
-              />
+              <Route path="admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/orders" replace />} />
+                <Route path="orders" element={<AdminOrdersPage />} />
+                <Route path="menu" element={<AdminMenuPage />} />
+                <Route path="menu/new" element={<AdminMealFormPage />} />
+                <Route path="menu/:mealId/edit" element={<AdminMealFormPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

@@ -8,7 +8,7 @@ import {
 import type { OrderStatus } from '@buka/shared';
 import { mockCurrentUser } from '../mocks/auth';
 import { MOCK_DELAY_MS, MOCK_FORCE_ERROR } from '../mocks/config';
-import { MOCK_MEALS } from '../mocks/menu';
+import { getVisibleMockMeals } from '../mocks/menu-store';
 import { findMockOrder, loadMockOrders, saveMockOrder, updateMockOrder } from '../mocks/orders';
 import type { StoredOrder } from '../mocks/orders';
 import type { AuthUser } from './auth-types';
@@ -125,7 +125,7 @@ export async function placeOrder(input: OrderInput): Promise<PlacedOrder> {
 
   const items: PlacedOrderItem[] = [];
   for (const item of input.items) {
-    const meal = MOCK_MEALS.find((candidate) => candidate.id === item.mealId);
+    const meal = getVisibleMockMeals().find((candidate) => candidate.id === item.mealId);
     if (!meal) {
       throw new OrderRejectedError(
         'One of the meals in your cart is no longer on the menu. Please remove it.',
