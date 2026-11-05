@@ -46,12 +46,3 @@ A Node.js, Express, PostgreSQL (Prisma) backend is planned and lives in `server/
 
 Search the project for `REPLACE`. Sample meals live in `shared/src/placeholder-menu.ts`; photos are
 set in `client/src/mocks/images.ts`.
-
-## Team
-
-| Name                    | Role                                             |
-| ----------------------- | ------------------------------------------------ |
-| _Your name_             | Project owner, testing, deployment, presentation |
-| _AI assistant (Claude)_ | Architecture, code and step-by-step guidance     |
-
-_(Check your school's rules about acknowledging AI help and describe it accurately.)_
