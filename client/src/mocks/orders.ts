@@ -1,5 +1,5 @@
 import { FULFILLMENT_TYPES, ORDER_STATUSES } from '@buka/shared';
-import type { PlacedOrder, PlacedOrderItem } from '../api/order-types';
+import type { PlacedOrder, PlacedOrderItem, StatusChange } from '../api/order-types';
 
 /*
  * MOCK ONLY. This file stands in for the database until the real server is connected.
@@ -12,8 +12,16 @@ const STORAGE_KEY = 'emerald-buka-mock-orders';
 const MAX_STORED_ORDERS = 50;
 const ORDER_NUMBER_PATTERN = /^EB-\d{6}$/;
 
+/**
+ * What the "database" keeps: the order PLUS who owns it.
+ * The owner id is used for ownership checks and is never sent to the browser.
+ */
+export interface StoredOrder extends PlacedOrder {
+  ownerId: string;
+}
+
 /** Fallback if localStorage is blocked: orders still work until the tab is closed */
-const memoryOrders: PlacedOrder[] = [];
+let memoryOrders: StoredOrder[] = [];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -27,6 +35,10 @@ function isOneOf<T extends string>(list: readonly T[], value: unknown): value is
   return typeof value === 'string' && (list as readonly string[]).includes(value);
 }
 
+function isDateText(value: unknown): value is string {
+  return typeof value === 'string' && !Number.isNaN(Date.parse(value));
+}
+
 function parseItem(value: unknown): PlacedOrderItem | null {
   if (!isRecord(value)) return null;
   const { name, quantity, addOnNames, note, lineTotal } = value;
@@ -38,9 +50,17 @@ function parseItem(value: unknown): PlacedOrderItem | null {
   return { name, quantity, addOnNames: addOnNames as string[], note, lineTotal };
 }
 
-function parseOrder(value: unknown): PlacedOrder | null {
+function parseStatusChange(value: unknown): StatusChange | null {
+  if (!isRecord(value)) return null;
+  const { status, at } = value;
+  if (!isOneOf(ORDER_STATUSES, status) || !isDateText(at)) return null;
+  return { status, at };
+}
+
+function parseOrder(value: unknown): StoredOrder | null {
   if (!isRecord(value)) return null;
   const {
+    ownerId,
     orderNumber,
     status,
     fulfillment,
@@ -52,8 +72,10 @@ function parseOrder(value: unknown): PlacedOrder | null {
     total,
     pointsToEarn,
     placedAt,
+    statusHistory,
   } = value;
 
+  if (typeof ownerId !== 'string' || ownerId === '') return null;
   if (typeof orderNumber !== 'string' || !ORDER_NUMBER_PATTERN.test(orderNumber)) return null;
   if (!isOneOf(ORDER_STATUSES, status) || !isOneOf(FULFILLMENT_TYPES, fulfillment)) return null;
   if (typeof fullName !== 'string') return null;
@@ -71,8 +93,8 @@ function parseOrder(value: unknown): PlacedOrder | null {
   if (!isMoney(subtotal) || !isMoney(deliveryFee) || !isMoney(total) || !isMoney(pointsToEarn)) {
     return null;
   }
-  if (typeof placedAt !== 'string' || Number.isNaN(Date.parse(placedAt))) return null;
-  if (!Array.isArray(items)) return null;
+  if (!isDateText(placedAt)) return null;
+  if (!Array.isArray(items) || !Array.isArray(statusHistory)) return null;
 
   const parsedItems: PlacedOrderItem[] = [];
   for (const candidate of items) {
@@ -81,7 +103,16 @@ function parseOrder(value: unknown): PlacedOrder | null {
     parsedItems.push(item);
   }
 
+  const parsedHistory: StatusChange[] = [];
+  for (const candidate of statusHistory) {
+    const change = parseStatusChange(candidate);
+    if (!change) return null;
+    parsedHistory.push(change);
+  }
+  if (parsedHistory.length === 0) return null;
+
   return {
+    ownerId,
     orderNumber,
     status,
     fulfillment,
@@ -93,40 +124,49 @@ function parseOrder(value: unknown): PlacedOrder | null {
     total,
     pointsToEarn,
     placedAt,
+    statusHistory: parsedHistory,
   };
 }
 
-export function loadMockOrders(): PlacedOrder[] {
+/** Every stored order, newest first. Orders saved by older steps (no owner or history) are skipped. */
+export function loadMockOrders(): StoredOrder[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) return memoryOrders;
     const data: unknown = JSON.parse(raw);
     if (!Array.isArray(data)) return [];
 
-    const orders: PlacedOrder[] = [];
+    const orders: StoredOrder[] = [];
     for (const candidate of data) {
       const order = parseOrder(candidate);
       if (order) orders.push(order);
     }
     return orders;
   } catch {
-    return []; // storage blocked, or the text was not valid JSON
+    return memoryOrders; // storage blocked, or the text was not valid JSON
   }
 }
 
-export function saveMockOrder(order: PlacedOrder): void {
-  memoryOrders.unshift(order);
+function writeOrders(orders: StoredOrder[]): void {
+  memoryOrders = orders;
   try {
-    const next = [order, ...loadMockOrders()].slice(0, MAX_STORED_ORDERS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
   } catch {
     // Storage full or blocked: the in-memory copy above still works for this visit.
   }
 }
 
-export function findMockOrder(orderNumber: string): PlacedOrder | undefined {
-  return (
-    memoryOrders.find((order) => order.orderNumber === orderNumber) ??
-    loadMockOrders().find((order) => order.orderNumber === orderNumber)
+export function saveMockOrder(order: StoredOrder): void {
+  writeOrders([order, ...loadMockOrders()].slice(0, MAX_STORED_ORDERS));
+}
+
+/** Replaces the stored order that has the same order number (used when the status changes) */
+export function updateMockOrder(updated: StoredOrder): void {
+  writeOrders(
+    loadMockOrders().map((order) => (order.orderNumber === updated.orderNumber ? updated : order)),
   );
+}
+
+export function findMockOrder(orderNumber: string): StoredOrder | undefined {
+  return loadMockOrders().find((order) => order.orderNumber === orderNumber);
 }

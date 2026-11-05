@@ -1,8 +1,9 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '../components/layout/AppLayout';
 import { ScrollToTop } from '../components/layout/ScrollToTop';
-import { CartProvider } from '../features/cart/CartProvider';
 import { RequireAuth } from '../features/auth/RequireAuth';
+import { CartProvider } from '../features/cart/CartProvider';
+import { AdminOrdersPage } from '../pages/AdminOrdersPage';
 import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
 import { ComingSoonPage } from '../pages/ComingSoonPage';
@@ -12,6 +13,8 @@ import { MealDetailPage } from '../pages/MealDetailPage';
 import { MenuPage } from '../pages/MenuPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { OrderConfirmationPage } from '../pages/OrderConfirmationPage';
+import { OrdersPage } from '../pages/OrdersPage';
+import { OrderTrackingPage } from '../pages/OrderTrackingPage';
 import { RegisterPage } from '../pages/RegisterPage';
 
 export function AppRouter() {
@@ -34,14 +37,14 @@ export function AppRouter() {
             <Route element={<RequireAuth />}>
               <Route path="checkout" element={<CheckoutPage />} />
               <Route path="order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
-              <Route
-                path="orders"
-                element={<ComingSoonPage title="Track your order" step="Step 7" />}
-              />
+              <Route path="orders" element={<OrdersPage />} />
+              <Route path="orders/:orderNumber" element={<OrderTrackingPage />} />
             </Route>
 
             {/* Admins only. A signed-in customer sees "Access denied". */}
             <Route element={<RequireAuth role="ADMIN" />}>
+              <Route path="admin" element={<Navigate to="/admin/orders" replace />} />
+              <Route path="admin/orders" element={<AdminOrdersPage />} />
               <Route
                 path="admin/*"
                 element={<ComingSoonPage title="Admin dashboard" step="Step 9" />}

@@ -159,7 +159,7 @@ export function OrderConfirmationPage() {
 
         <div className="flex flex-wrap justify-center gap-3">
           {/* /orders becomes the real tracking page in Step 7 */}
-          <Link to="/orders" className={buttonStyles()}>
+          <Link to={`/orders/${order.orderNumber}`} className={buttonStyles()}>
             Track this order
           </Link>
           <Link

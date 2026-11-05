@@ -32,6 +32,12 @@ export interface PlacedOrderItem {
   lineTotal: number;
 }
 
+/** One step in an order's history: which status it reached, and when (ISO date text) */
+export interface StatusChange {
+  status: OrderStatus;
+  at: string;
+}
+
 /** What comes back: the order as the server recorded it, with the REAL prices. */
 export interface PlacedOrder {
   orderNumber: string;
@@ -47,4 +53,6 @@ export interface PlacedOrder {
   pointsToEarn: number;
   /** ISO date text, for example "2026-11-03T14:05:00.000Z" */
   placedAt: string;
+  /** Every status the order has had, oldest first. The first entry is the moment it was placed. */
+  statusHistory: StatusChange[];
 }
