@@ -3,6 +3,7 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { ScrollToTop } from '../components/layout/ScrollToTop';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { CartProvider } from '../features/cart/CartProvider';
+import { AccountPage } from '../pages/AccountPage';
 import { AdminOrdersPage } from '../pages/AdminOrdersPage';
 import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
@@ -37,6 +38,7 @@ export function AppRouter() {
             <Route element={<RequireAuth />}>
               <Route path="checkout" element={<CheckoutPage />} />
               <Route path="order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
+              <Route path="account" element={<AccountPage />} />
               <Route path="orders" element={<OrdersPage />} />
               <Route path="orders/:orderNumber" element={<OrderTrackingPage />} />
             </Route>

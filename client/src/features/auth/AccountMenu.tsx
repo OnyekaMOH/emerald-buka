@@ -60,9 +60,14 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
             Admin
           </Link>
         ) : null}
-        <span className="hidden max-w-32 truncate px-2 text-sm font-semibold lg:block">
-          Hi, {firstName(user.fullName)}
-        </span>
+        <Link
+          to="/account"
+          aria-label="My account"
+          className={buttonStyles({ variant: 'ghost', size: 'sm' })}
+        >
+          <User className="size-4" aria-hidden="true" />
+          <span className="hidden max-w-28 truncate lg:inline">{firstName(user.fullName)}</span>
+        </Link>
         <Button variant="ghost" size="sm" onClick={handleLogout} loading={logout.isPending}>
           <LogOut className="size-4" aria-hidden="true" />
           Log out
@@ -93,10 +98,14 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
 
   return (
     <div className="mt-2 space-y-2 border-t pt-3">
-      <p className="flex items-center gap-2 px-1 text-sm font-semibold">
+      <Link
+        to="/account"
+        onClick={onNavigate}
+        className="flex items-center gap-2 rounded-xl px-1 py-2 text-sm font-semibold hover:bg-muted"
+      >
         <User className="size-4 text-primary" aria-hidden="true" />
         {user.fullName}
-      </p>
+      </Link>
       {user.role === 'ADMIN' ? (
         <Link
           to="/admin"

@@ -25,6 +25,10 @@ export interface OrderInput {
 }
 
 export interface PlacedOrderItem {
+  /** Which menu meal this line was (used by "Reorder") */
+  mealId: string;
+  /** Which add-ons were chosen (used by "Reorder") */
+  addOnIds: string[];
   name: string;
   quantity: number;
   addOnNames: string[];

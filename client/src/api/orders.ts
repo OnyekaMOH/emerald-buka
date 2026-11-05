@@ -157,6 +157,8 @@ export async function placeOrder(input: OrderInput): Promise<PlacedOrder> {
     }
 
     items.push({
+      mealId: meal.id,
+      addOnIds: chosen.map((addOn) => addOn.id),
       name: meal.name,
       quantity: item.quantity,
       addOnNames: chosen.map((addOn) => addOn.name),

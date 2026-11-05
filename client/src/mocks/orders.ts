@@ -41,13 +41,24 @@ function isDateText(value: unknown): value is string {
 
 function parseItem(value: unknown): PlacedOrderItem | null {
   if (!isRecord(value)) return null;
-  const { name, quantity, addOnNames, note, lineTotal } = value;
+  const { mealId, addOnIds, name, quantity, addOnNames, note, lineTotal } = value;
+  if (typeof mealId !== 'string' || mealId === '') return null;
+  if (!Array.isArray(addOnIds) || !addOnIds.every((entry) => typeof entry === 'string'))
+    return null;
   if (typeof name !== 'string' || typeof note !== 'string') return null;
   if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) return null;
   if (!Array.isArray(addOnNames) || !addOnNames.every((entry) => typeof entry === 'string'))
     return null;
   if (!isMoney(lineTotal)) return null;
-  return { name, quantity, addOnNames: addOnNames as string[], note, lineTotal };
+  return {
+    mealId,
+    addOnIds: addOnIds as string[],
+    name,
+    quantity,
+    addOnNames: addOnNames as string[],
+    note,
+    lineTotal,
+  };
 }
 
 function parseStatusChange(value: unknown): StatusChange | null {
