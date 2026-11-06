@@ -8,7 +8,18 @@
       name="description"
       content="Emerald Buka: order fresh buka meals online. Pickup is free; rider delivery is a flat fee. Earn loyalty points on every order."
     />
-    <meta name="theme-color" content="#047857" />
+    <meta name="theme-color" content="#f8faf9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#08110e" media="(prefers-color-scheme: dark)" />
+
+    <!-- Share preview (WhatsApp, Facebook, LinkedIn...). Add an og:image after deployment: it needs the full web address. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Emerald Buka" />
+    <meta property="og:title" content="Emerald Buka | Food Ordering" />
+    <meta
+      property="og:description"
+      content="Order fresh buka meals online. Pickup is free; rider delivery is a flat fee. Earn loyalty points on every order."
+    />
+
     <title>Emerald Buka | Food Ordering</title>
 
     <script>
@@ -30,6 +41,10 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript
+      >Emerald Buka needs JavaScript to show the menu and take orders. Please turn it on and
+      reload.</noscript
+    >
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

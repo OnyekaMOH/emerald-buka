@@ -1,8 +1,12 @@
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+import { AppErrorBoundary } from './AppErrorBoundary';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
+import { RouteFocus } from './RouteFocus';
 
 export function AppLayout() {
+  const { pathname } = useLocation();
+
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Keyboard users can skip the navbar */}
@@ -13,8 +17,12 @@ export function AppLayout() {
         Skip to content
       </a>
       <Navbar />
-      <main id="main" className="flex-1">
-        <Outlet />
+      <RouteFocus />
+      {/* tabIndex -1: the page can focus it with code (after a page change) but Tab skips it */}
+      <main id="main" tabIndex={-1} className="flex-1 focus-visible:outline-none">
+        <AppErrorBoundary resetKey={pathname}>
+          <Outlet />
+        </AppErrorBoundary>
       </main>
       <Footer />
     </div>

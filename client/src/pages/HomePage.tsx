@@ -1,9 +1,12 @@
 import {
   Bike,
+  Clock,
   CreditCard,
   ListFilter,
+  MapPin,
   Moon,
   PackageCheck,
+  Phone,
   Repeat,
   SlidersHorizontal,
   UtensilsCrossed,
@@ -16,6 +19,7 @@ import { Badge } from '../components/ui/Badge';
 import { buttonStyles } from '../components/ui/button-styles';
 import { Card } from '../components/ui/Card';
 import { ImagePlaceholder } from '../components/ui/ImagePlaceholder';
+import { FeaturedMeals } from '../features/menu/FeaturedMeals';
 import { LOYALTY_NAIRA_PER_POINT, RIDER_DELIVERY_FEE_NGN, SITE } from '../lib/constants';
 import { formatNaira } from '../lib/format';
 import { HERO_IMAGE } from '../mocks/images';
@@ -62,6 +66,13 @@ const FEATURES = [
     text: 'The restaurant manages meals and order statuses.',
   },
   { icon: Moon, title: 'Light and dark', text: 'Comfortable on every device, day or night.' },
+];
+
+// The restaurant details come from SITE (client/src/lib/constants.ts): change them in ONE place.
+const VISIT_DETAILS = [
+  { icon: MapPin, label: 'Address', value: SITE.address },
+  { icon: Clock, label: 'Opening hours', value: SITE.hours },
+  { icon: Phone, label: 'Phone', value: SITE.phone },
 ];
 
 export function HomePage() {
@@ -119,6 +130,9 @@ export function HomePage() {
         </Container>
       </section>
 
+      {/* Real meals from the live menu */}
+      <FeaturedMeals />
+
       {/* How it works */}
       <section className="border-y bg-muted/40 py-16">
         <Container className="space-y-10">
@@ -134,7 +148,11 @@ export function HomePage() {
                     <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
                       <step.icon className="size-5" aria-hidden="true" />
                     </span>
-                    <span className="font-display text-2xl font-extrabold text-muted-foreground/40">
+                    {/* Decorative: the list is already numbered for screen readers */}
+                    <span
+                      aria-hidden="true"
+                      className="font-display text-2xl font-extrabold text-muted-foreground"
+                    >
                       {index + 1}
                     </span>
                   </div>
@@ -172,14 +190,36 @@ export function HomePage() {
         </Container>
       </section>
 
+      {/* Visit us: shows the placeholders until you replace them in lib/constants.ts */}
+      <section aria-labelledby="visit-heading" className="border-y bg-muted/40 py-16">
+        <Container className="space-y-8">
+          <h2 id="visit-heading" className="text-3xl font-extrabold">
+            Visit us
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {VISIT_DETAILS.map((detail) => (
+              <li key={detail.label}>
+                <Card className="flex h-full gap-4">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <detail.icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="font-bold">{detail.label}</h3>
+                    <p className="break-words text-sm text-muted-foreground">{detail.value}</p>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
       {/* Call to action */}
-      <section className="pb-20">
+      <section className="py-20">
         <Container>
           <div className="rounded-3xl bg-primary px-6 py-12 text-center text-primary-foreground sm:px-12">
             <h2 className="text-3xl font-extrabold sm:text-4xl">Hungry? Start your order.</h2>
-            <p className="mx-auto mt-3 max-w-md opacity-90">
-              Your next favourite meal is a few taps away.
-            </p>
+            <p className="mx-auto mt-3 max-w-md">Your next favourite meal is a few taps away.</p>
             <Link
               to="/menu"
               className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-background px-6 font-semibold text-foreground transition-opacity hover:opacity-90"
