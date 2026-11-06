@@ -3,6 +3,7 @@ import { csrfGuard } from '../middleware/csrf-guard';
 import { apiLimiter } from '../middleware/rate-limit';
 import { authRouter } from './auth.routes';
 import { healthRouter } from './health.routes';
+import { menuRouter } from './menu.routes';
 
 /**
  * Everything under /api/v1. ORDER MATTERS: Express runs these top to bottom.
@@ -18,4 +19,5 @@ apiRouter.use(apiLimiter);
 apiRouter.use(csrfGuard);
 
 apiRouter.use('/auth', authRouter);
-// B3 and later add their routers here, for example: apiRouter.use('/meals', mealsRouter);
+apiRouter.use(menuRouter);
+// B4 and later add their routers here, for example: apiRouter.use('/admin', adminRouter);
