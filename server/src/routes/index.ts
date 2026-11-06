@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { csrfGuard } from '../middleware/csrf-guard';
 import { apiLimiter } from '../middleware/rate-limit';
+import { authRouter } from './auth.routes';
 import { healthRouter } from './health.routes';
 
 /**
@@ -8,7 +9,7 @@ import { healthRouter } from './health.routes';
  *   1. health: first, so monitoring pings are never rate limited or blocked
  *   2. the general rate limit
  *   3. the CSRF guard: every route added below is protected automatically
- *   4. feature routers: B2 adds auth, B3 menu, B4 admin menu, and so on
+ *   4. feature routers: auth (B2), menu (B3), admin menu (B4), and so on
  */
 export const apiRouter: Router = Router();
 
@@ -16,4 +17,5 @@ apiRouter.use(healthRouter);
 apiRouter.use(apiLimiter);
 apiRouter.use(csrfGuard);
 
-// B2 and later add their routers here, for example: apiRouter.use('/auth', authRouter);
+apiRouter.use('/auth', authRouter);
+// B3 and later add their routers here, for example: apiRouter.use('/meals', mealsRouter);

@@ -1,26 +1,37 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().default(4000),
-  DATABASE_URL: z.string().min(1),
-  // Reduced to its exact "origin" (scheme + host + port, no trailing slash), because the
-  // browser sends the Origin header in exactly that form and we compare the two text values.
-  CLIENT_ORIGIN: z
-    .string()
-    .url()
-    .transform((value) => new URL(value).origin),
-  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
-  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(15),
-  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
-  COOKIE_SECURE: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((v) => v === 'true'),
-  RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
-  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().default(4000),
+    DATABASE_URL: z.string().min(1),
+    // Reduced to its exact "origin" (scheme + host + port, no trailing slash), because the
+    // browser sends the Origin header in exactly that form and we compare the two text values.
+    CLIENT_ORIGIN: z
+      .string()
+      .url()
+      .transform((value) => new URL(value).origin),
+    JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+    ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(15),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
+    COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  })
+  // Two safety nets: a production server must never run with insecure cookies or a placeholder secret.
+  .refine((e) => e.NODE_ENV !== 'production' || e.COOKIE_SECURE, {
+    message: 'COOKIE_SECURE must be true in production',
+    path: ['COOKIE_SECURE'],
+  })
+  .refine((e) => e.NODE_ENV !== 'production' || !e.JWT_ACCESS_SECRET.includes('CHANGE_ME'), {
+    message: 'JWT_ACCESS_SECRET still has the placeholder value',
+    path: ['JWT_ACCESS_SECRET'],
+  });
 
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
