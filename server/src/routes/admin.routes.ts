@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import * as adminMenuController from '../controllers/admin-menu.controller';
+import { requireAuth, requireRole } from '../middleware/auth';
+
+export const adminRouter: Router = Router();
+
+// The admin guard is applied ONCE, to everything in this router. A route added here later
+// cannot be forgotten: no cookie gives 401, a customer's cookie gives 403.
+// (The general rate limit and the CSRF guard already ran: see routes/index.ts.)
+adminRouter.use(requireAuth, requireRole('ADMIN'));
+
+// Meals
+adminRouter.get('/meals', adminMenuController.listMeals);
+adminRouter.get('/meals/:id', adminMenuController.getMeal);
+adminRouter.post('/meals', adminMenuController.createMeal);
+adminRouter.patch('/meals/:id', adminMenuController.updateMeal); // details and the Sold out switch
+adminRouter.patch('/meals/:id/visibility', adminMenuController.setVisibility); // Hide / Show
+
+// Extras
+adminRouter.post('/meals/:id/add-ons', adminMenuController.addAddOn);
+adminRouter.patch('/add-ons/:id', adminMenuController.updateAddOn);
+adminRouter.delete('/add-ons/:id', adminMenuController.removeAddOn);

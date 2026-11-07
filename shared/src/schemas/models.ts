@@ -40,6 +40,10 @@ export const mealSchema = z.object({
   addOns: z.array(addOnSchema),
 });
 
+// What ONLY the restaurant team receives: a meal plus whether it is hidden from the customer menu.
+// (In the database, "hidden" means the meal's archivedAt date is set.)
+export const adminMealSchema = mealSchema.extend({ isHidden: z.boolean() });
+
 export const orderItemSchema = z.object({
   id: z.string(),
   mealId: z.string(),
@@ -83,5 +87,6 @@ export type User = z.infer<typeof userSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type AddOn = z.infer<typeof addOnSchema>;
 export type Meal = z.infer<typeof mealSchema>;
+export type AdminMeal = z.infer<typeof adminMealSchema>;
 export type Order = z.infer<typeof orderSchema>;
 export type OrderItem = z.infer<typeof orderItemSchema>;

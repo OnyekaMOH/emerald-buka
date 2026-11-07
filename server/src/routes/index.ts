@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { csrfGuard } from '../middleware/csrf-guard';
 import { apiLimiter } from '../middleware/rate-limit';
+import { adminRouter } from './admin.routes';
 import { authRouter } from './auth.routes';
 import { healthRouter } from './health.routes';
 import { menuRouter } from './menu.routes';
@@ -20,4 +21,5 @@ apiRouter.use(csrfGuard);
 
 apiRouter.use('/auth', authRouter);
 apiRouter.use(menuRouter);
-// B4 and later add their routers here, for example: apiRouter.use('/admin', adminRouter);
+apiRouter.use('/admin', adminRouter); // ADMIN only: the guard sits inside admin.routes.ts
+// B5 and later add their routers here, for example: apiRouter.use('/orders', ordersRouter);
