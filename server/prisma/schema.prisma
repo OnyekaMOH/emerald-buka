@@ -136,8 +136,10 @@ model Order {
   events  OrderStatusEvent[]
   loyalty LoyaltyTransaction[]
 
+  @@unique([userId, paymentReference])
   @@index([userId, placedAt])
   @@index([status, placedAt])
+
 }
 
 model OrderItem {

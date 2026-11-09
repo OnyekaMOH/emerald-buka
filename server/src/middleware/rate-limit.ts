@@ -9,6 +9,8 @@ interface LimiterOptions {
   message: string;
   /** When true, only FAILED requests (status 400 and above) are counted */
   countOnlyFailures?: boolean;
+  /** When true, only SUCCESSFUL requests are counted (refused requests are left to the general limit) */
+  countOnlySuccesses?: boolean;
 }
 
 /**
@@ -20,6 +22,7 @@ export function createLimiter({
   limit,
   message,
   countOnlyFailures = false,
+  countOnlySuccesses = false,
 }: LimiterOptions) {
   return rateLimit({
     windowMs: windowMinutes * 60 * 1000,
@@ -27,6 +30,7 @@ export function createLimiter({
     standardHeaders: 'draft-7', // tells well-behaved clients how many requests they have left
     legacyHeaders: false,
     skipSuccessfulRequests: countOnlyFailures,
+    skipFailedRequests: countOnlySuccesses,
     handler: (_req, res) => {
       res.status(429).json({ success: false, error: { code: 'RATE_LIMITED', message } });
     },
@@ -62,4 +66,17 @@ export const refreshLimiter = createLimiter({
   windowMinutes: 15,
   limit: 60,
   message: AUTH_MESSAGE,
+});
+
+/**
+ * Placing an order: a real customer places a few orders an hour, so 30 in ten minutes from one
+ * address is generous. It stops a script from flooding the kitchen with fake orders.
+ * Only orders that WORK are counted here: a refused request (bad data, sold out) creates nothing
+ * for the kitchen, and the general limit above already covers a flood of those.
+ */
+export const orderLimiter = createLimiter({
+  windowMinutes: 10,
+  limit: 30,
+  message: 'You are placing orders very quickly. Please wait a few minutes and try again.',
+  countOnlySuccesses: true,
 });
