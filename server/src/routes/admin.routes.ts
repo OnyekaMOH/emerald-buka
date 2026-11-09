@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as adminMenuController from '../controllers/admin-menu.controller';
+import * as adminOrdersController from '../controllers/admin-orders.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
 
 export const adminRouter: Router = Router();
@@ -20,3 +21,9 @@ adminRouter.patch('/meals/:id/visibility', adminMenuController.setVisibility); /
 adminRouter.post('/meals/:id/add-ons', adminMenuController.addAddOn);
 adminRouter.patch('/add-ons/:id', adminMenuController.updateAddOn);
 adminRouter.delete('/add-ons/:id', adminMenuController.removeAddOn);
+
+// Orders (the restaurant side)
+adminRouter.get('/orders', adminOrdersController.listOrders); // every customer's orders, paged
+adminRouter.get('/orders/:orderNumber', adminOrdersController.getOrder);
+adminRouter.patch('/orders/:orderNumber/status', adminOrdersController.updateStatus); // move forward
+adminRouter.post('/orders/:orderNumber/cancel', adminOrdersController.cancel); // only while RECEIVED

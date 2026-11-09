@@ -27,14 +27,14 @@ const MAX_ORDER_SUBTOTAL = 10_000_000;
 const DEMO_REFERENCE_PATTERN = /^DEMO-[A-Za-z0-9-]+$/;
 
 /** Always load an order together with its lines, extras and status history, in a fixed order */
-const orderInclude = {
+export const orderInclude = {
   items: {
     orderBy: [{ mealName: 'asc' }, { id: 'asc' }],
     include: { addOns: { orderBy: [{ name: 'asc' }, { id: 'asc' }] } },
   },
   events: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.OrderInclude;
-type OrderWithRelations = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
+export type OrderWithRelations = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 type MealWithAddOns = Prisma.MealGetPayload<{ include: { addOns: true } }>;
 
@@ -57,7 +57,7 @@ export interface PlacedOrderResult {
 const badRequest = (path: string, message: string) =>
   new AppError(400, 'VALIDATION_ERROR', 'Invalid input', [{ path, message }]);
 
-const orderNotFound = () => new AppError(404, 'NOT_FOUND', 'Order not found');
+export const orderNotFound = () => new AppError(404, 'NOT_FOUND', 'Order not found');
 
 function emptyToNull(value: string | undefined): string | null {
   return value === undefined || value === '' ? null : value;
@@ -69,7 +69,7 @@ function emptyToNull(value: string | undefined): string | null {
  * database later is never sent to the browser by accident. Note what is NOT here: the customer's
  * id, and who changed a status.
  */
-function toOrder(order: OrderWithRelations): Order {
+export function toOrder(order: OrderWithRelations): Order {
   return {
     id: order.id,
     orderNumber: order.orderNumber,
