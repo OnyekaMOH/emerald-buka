@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as ordersController from '../controllers/orders.controller';
+import * as reorderController from '../controllers/reorder.controller';
 import { requireAuth } from '../middleware/auth';
 import { orderLimiter } from '../middleware/rate-limit';
 
@@ -12,3 +13,4 @@ ordersRouter.use(requireAuth);
 ordersRouter.post('/', orderLimiter, ordersController.placeOrder); // place an order
 ordersRouter.get('/', ordersController.listMyOrders); // my orders, newest first
 ordersRouter.get('/:orderNumber', ordersController.getMyOrder); // one of my orders
+ordersRouter.get('/:orderNumber/reorder', reorderController.getReorderPlan); // what can go back in the cart today

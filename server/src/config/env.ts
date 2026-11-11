@@ -1,6 +1,16 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+/** True when the name is a real time zone, for example "Africa/Lagos" (a typo makes the server refuse to start) */
+function isKnownTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -22,6 +32,14 @@ const envSchema = z
     RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+    // The restaurant's own clock: "sales today" on the dashboard means today HERE, not in the server's zone
+    RESTAURANT_TIMEZONE: z
+      .string()
+      .default('Africa/Lagos')
+      .refine(
+        isKnownTimeZone,
+        'RESTAURANT_TIMEZONE is not a valid time zone name, for example Africa/Lagos',
+      ),
   })
   // Two safety nets: a production server must never run with insecure cookies or a placeholder secret.
   .refine((e) => e.NODE_ENV !== 'production' || e.COOKIE_SECURE, {

@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { csrfGuard } from '../middleware/csrf-guard';
+import { noStore } from '../middleware/no-store';
 import { apiLimiter } from '../middleware/rate-limit';
 import { adminRouter } from './admin.routes';
 import { authRouter } from './auth.routes';
 import { healthRouter } from './health.routes';
+import { loyaltyRouter } from './loyalty.routes';
 import { menuRouter } from './menu.routes';
 import { ordersRouter } from './orders.routes';
 
@@ -12,7 +14,8 @@ import { ordersRouter } from './orders.routes';
  *   1. health: first, so monitoring pings are never rate limited or blocked
  *   2. the general rate limit
  *   3. the CSRF guard: every route added below is protected automatically
- *   4. feature routers: auth (B2), menu (B3), admin menu (B4), orders (B5), and so on
+ *   4. the no-store header on everything that carries personal data
+ *   5. feature routers: auth (B2), menu (B3), admin (B4, B6, B7), orders (B5, B7), loyalty (B7)
  */
 export const apiRouter: Router = Router();
 
@@ -20,8 +23,11 @@ apiRouter.use(healthRouter);
 apiRouter.use(apiLimiter);
 apiRouter.use(csrfGuard);
 
+// Personal data must never be kept by a cache. The public menu is left out on purpose.
+apiRouter.use(['/auth', '/orders', '/admin', '/loyalty'], noStore);
+
 apiRouter.use('/auth', authRouter);
 apiRouter.use(menuRouter);
 apiRouter.use('/admin', adminRouter); // ADMIN only: the guard sits inside admin.routes.ts
 apiRouter.use('/orders', ordersRouter); // signed-in customers: the guard sits inside orders.routes.ts
-// B6 and later add their routers here, for example: the admin order screens.
+apiRouter.use('/loyalty', loyaltyRouter); // signed-in customers: the guard sits inside loyalty.routes.ts

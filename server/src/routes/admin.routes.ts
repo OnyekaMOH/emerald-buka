@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as adminMenuController from '../controllers/admin-menu.controller';
 import * as adminOrdersController from '../controllers/admin-orders.controller';
+import * as dashboardController from '../controllers/dashboard.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
 
 export const adminRouter: Router = Router();
@@ -9,6 +10,9 @@ export const adminRouter: Router = Router();
 // cannot be forgotten: no cookie gives 401, a customer's cookie gives 403.
 // (The general rate limit and the CSRF guard already ran: see routes/index.ts.)
 adminRouter.use(requireAuth, requireRole('ADMIN'));
+
+// Dashboard numbers (counted by the database)
+adminRouter.get('/dashboard', dashboardController.getDashboard);
 
 // Meals
 adminRouter.get('/meals', adminMenuController.listMeals);
