@@ -11,6 +11,7 @@ import { registerDefaults, registerSchema } from '../features/auth/auth-schemas'
 import type { RegisterFormValues } from '../features/auth/auth-schemas';
 import { AuthShell } from '../features/auth/AuthShell';
 import { useAuth } from '../features/auth/useAuth';
+import { normalizePhone } from '../lib/phone';
 import { getSafeRedirect } from '../lib/safe-redirect';
 import { usePageTitle } from '../lib/use-page-title';
 
@@ -39,7 +40,12 @@ export function RegisterPage() {
 
   const onSubmit = (values: RegisterFormValues) => {
     // confirmPassword is only for the form; the server never needs it
-    signUp.mutate({ fullName: values.fullName, email: values.email, password: values.password });
+    signUp.mutate({
+      fullName: values.fullName,
+      email: values.email,
+      phone: normalizePhone(values.phone), // "0801 234 5678" is sent as "08012345678"
+      password: values.password,
+    });
   };
 
   const submitError = signUp.isError
@@ -86,6 +92,15 @@ export function RegisterPage() {
             autoComplete="email"
             error={errors.email?.message}
             {...register('email')}
+          />
+          <TextField
+            label="Phone number"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            hint="So the restaurant can reach you about your order"
+            error={errors.phone?.message}
+            {...register('phone')}
           />
           <TextField
             label="Password"
