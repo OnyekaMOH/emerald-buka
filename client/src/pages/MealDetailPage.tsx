@@ -98,9 +98,7 @@ export function MealDetailPage() {
         <div className="space-y-8">
           <header className="space-y-3">
             {categoryName ? (
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {categoryName}
-              </p>
+              <p className="text-sm font-semibold text-muted-foreground">{categoryName}</p>
             ) : null}
             <h1 className="text-3xl font-extrabold sm:text-4xl">{meal.name}</h1>
 

@@ -12,7 +12,7 @@ export function CartCountBadge() {
     <>
       <span
         aria-hidden="true"
-        className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground"
+        className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold tabular-nums text-primary-foreground ring-2 ring-background"
       >
         {itemCount > 99 ? '99+' : itemCount}
       </span>

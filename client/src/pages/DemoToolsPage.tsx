@@ -95,13 +95,13 @@ export function DemoToolsPage() {
           <div
             role="group"
             aria-label="Confirm the reset"
-            className="flex flex-wrap items-center gap-3 rounded-2xl border border-red-600/40 bg-red-600/10 p-4"
+            className="flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 p-4"
           >
             <p className="text-sm font-semibold">This cannot be undone. Reset now?</p>
             <button
               type="button"
               onClick={reset}
-              className="rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
+              className="rounded-xl bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition-opacity hover:opacity-90"
             >
               Yes, reset the demo
             </button>

@@ -20,6 +20,7 @@ export function MealImage({ src, alt, fixHint }: MealImageProps) {
       src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       onError={() => setFailedSrc(src)}
       className="size-full object-cover"
     />

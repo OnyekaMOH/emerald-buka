@@ -165,7 +165,7 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
         ) : null}
 
         {addResult === 'full' ? (
-          <div className="flex gap-3 rounded-xl border border-red-600/40 bg-red-600/10 p-4 text-sm">
+          <div className="flex gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
             <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <p>
               Your cart has the most different items we allow.{' '}

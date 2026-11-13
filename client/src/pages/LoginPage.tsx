@@ -104,7 +104,7 @@ export function LoginPage() {
         {submitError ? (
           <div
             role="alert"
-            className="rounded-xl border border-red-600/40 bg-red-600/10 p-3 text-sm font-medium"
+            className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium"
           >
             {submitError}
           </div>

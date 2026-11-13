@@ -25,7 +25,7 @@ function CancelledHistory({ order }: { order: PlacedOrder }) {
   return (
     <div
       role="status"
-      className="space-y-3 rounded-xl border border-red-600/40 bg-red-600/10 p-4 text-sm"
+      className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
     >
       <p className="font-semibold">{statusDescription('CANCELLED')}</p>
       <ul className="space-y-1 text-muted-foreground">

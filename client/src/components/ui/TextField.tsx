@@ -34,8 +34,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={cn(
-          'h-11 w-full rounded-xl border bg-card px-3 text-sm placeholder:text-muted-foreground disabled:opacity-60',
-          error && 'border-red-600',
+          'h-11 w-full rounded-xl border bg-card px-3.5 text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60',
+          error && 'border-destructive',
           className,
         )}
         {...inputProps}
@@ -46,7 +46,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+        <p id={errorId} role="alert" className="text-sm font-medium text-destructive">
           {error}
         </p>
       ) : null}

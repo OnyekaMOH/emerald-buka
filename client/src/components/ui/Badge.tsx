@@ -6,7 +6,7 @@ type BadgeTone = 'neutral' | 'primary' | 'accent';
 const tones: Record<BadgeTone, string> = {
   neutral: 'bg-muted text-muted-foreground',
   primary: 'bg-primary/10 text-primary',
-  accent: 'bg-accent/20 text-accent-foreground dark:text-accent',
+  accent: 'bg-accent/20 text-accent-text',
 };
 
 export function Badge({
