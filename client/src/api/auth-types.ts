@@ -19,6 +19,8 @@ export interface LoginInput {
 export interface RegisterInput {
   fullName: string;
   email: string;
+  /** Digits only, with an optional leading +, for example 08012345678 (the server requires it) */
+  phone: string;
   password: string;
 }
 

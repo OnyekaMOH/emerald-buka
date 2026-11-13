@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidNigerianPhone } from '../../lib/phone';
 
 /*
  * Rules for the login and register FORMS. They help people fix mistakes quickly (UX only).
@@ -15,8 +16,7 @@ const emailRule = z
   .regex(EMAIL_PATTERN, 'Enter a valid email address, for example name@example.com');
 
 /**
- * 72 is the longest password the common bcrypt hashing method accepts, so we set the same limit
- * now and the real server can use either bcrypt or argon2 later without surprises.
+ * The server accepts 8 to 128 characters. The form stops at 72, which is inside that range.
  * Passwords are NOT trimmed: spaces can be part of a password.
  */
 const newPasswordRule = z
@@ -33,8 +33,16 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
   .object({
-    fullName: z.string().trim().min(2, 'Enter your full name').max(80, 'That name is too long'),
+    // 60 is the server's limit for a name
+    fullName: z.string().trim().min(2, 'Enter your full name').max(60, 'That name is too long'),
     email: emailRule,
+    phone: z
+      .string()
+      .trim()
+      .refine(
+        isValidNigerianPhone,
+        'Enter a valid Nigerian phone number, for example 0801 234 5678',
+      ),
     password: newPasswordRule,
     confirmPassword: z.string().min(1, 'Type your password again'),
   })
@@ -51,6 +59,7 @@ export const loginDefaults: LoginFormValues = { email: '', password: '' };
 export const registerDefaults: RegisterFormValues = {
   fullName: '',
   email: '',
+  phone: '',
   password: '',
   confirmPassword: '',
 };
