@@ -35,16 +35,19 @@ export function FeaturedMeals() {
   const query = useMeals({ availableOnly: true });
 
   return (
-    <section aria-labelledby="featured-heading" className="py-16">
+    <section aria-labelledby="featured-heading" className="py-14 sm:py-20">
       <Container className="space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-2">
-            <h2 id="featured-heading" className="text-3xl font-extrabold">
+            <h2 id="featured-heading" className="text-3xl font-extrabold sm:text-4xl">
               Popular right now
             </h2>
             <p className="text-muted-foreground">A taste of what is on the menu today.</p>
           </div>
-          <Link to="/menu" className="text-sm font-semibold text-primary hover:underline">
+          <Link
+            to="/menu"
+            className="inline-flex h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
             See the full menu
           </Link>
         </div>

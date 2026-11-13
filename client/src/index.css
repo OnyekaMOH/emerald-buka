@@ -7,36 +7,105 @@
 
 /* ---------- Design tokens: LIGHT ---------- */
 :root {
-  --background: #f7faf8;
-  --foreground: #0f1a15;
+  color-scheme: light;
+
+  --background: #f6f9f6;
+  --foreground: #0d1a14;
   --card: #ffffff;
-  --card-foreground: #0f1a15;
-  --muted: #edf3ef;
-  --muted-foreground: #53645b;
-  --border: #d9e4de;
+  --card-foreground: #0d1a14;
+  --muted: #eaf1ec;
+  --muted-foreground: #4c5f55;
+  --border: #d6e2da;
+  --input: #bccdc3;
   --primary: #047857;
+  --primary-hover: #065f46;
   --primary-foreground: #ffffff;
   --accent: #f59e0b;
   --accent-foreground: #1c1305;
+  /* Amber as TEXT on a light surface needs to be much darker than amber as a fill */
+  --accent-text: #92400e;
   --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
   --ring: #059669;
+
+  /* The menu board on the home page: a deep green slate in both themes */
+  --board: #0a3d2e;
+  --board-foreground: #f0fdf4;
+  --board-muted: #a7d9c3;
+  --board-price: #fcd34d;
+
+  /* Shadows are tinted with the brand green in light mode */
+  --shadow-key: rgb(13 26 20 / 0.06);
+  --shadow-ambient: rgb(4 120 87 / 0.18);
 }
 
-/* ---------- Design tokens: DARK ---------- */
+/* ---------- Design tokens: DARK ----------
+   The same block appears twice on purpose:
+   1) `.dark`: the normal path. The small script in index.html and ThemeProvider set this class.
+   2) The media query: a safety net for when that script cannot run (blocked by a strict
+      Content-Security-Policy, or JavaScript still loading). `:not(.light)` keeps an explicit
+      "light" choice winning over a dark device.
+   If you change a colour here, change it in BOTH places. */
 .dark {
-  --background: #09100d;
+  color-scheme: dark;
+
+  --background: #0a120e;
   --foreground: #ecfdf5;
-  --card: #0f1a15;
+  --card: #101b16;
   --card-foreground: #ecfdf5;
-  --muted: #15231c;
-  --muted-foreground: #9db2a6;
-  --border: #1f3329;
+  --muted: #17261e;
+  --muted-foreground: #a3b8ac;
+  --border: #22372b;
+  --input: #35503f;
   --primary: #34d399;
+  --primary-hover: #6ee7b7;
   --primary-foreground: #052e1f;
   --accent: #fbbf24;
   --accent-foreground: #1c1305;
+  --accent-text: #fcd34d;
   --destructive: #f87171;
+  --destructive-foreground: #2b0707;
   --ring: #34d399;
+
+  --board: #0f2a20;
+  --board-foreground: #f0fdf4;
+  --board-muted: #a7d9c3;
+  --board-price: #fcd34d;
+
+  --shadow-key: rgb(0 0 0 / 0.4);
+  --shadow-ambient: rgb(0 0 0 / 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) {
+    color-scheme: dark;
+
+    --background: #0a120e;
+    --foreground: #ecfdf5;
+    --card: #101b16;
+    --card-foreground: #ecfdf5;
+    --muted: #17261e;
+    --muted-foreground: #a3b8ac;
+    --border: #22372b;
+    --input: #35503f;
+    --primary: #34d399;
+    --primary-hover: #6ee7b7;
+    --primary-foreground: #052e1f;
+    --accent: #fbbf24;
+    --accent-foreground: #1c1305;
+    --accent-text: #fcd34d;
+    --destructive: #f87171;
+    --destructive-foreground: #2b0707;
+    --ring: #34d399;
+
+    --board: #0f2a20;
+    --board-foreground: #f0fdf4;
+    --board-muted: #a7d9c3;
+    --board-price: #fcd34d;
+
+    --shadow-key: rgb(0 0 0 / 0.4);
+    --shadow-ambient: rgb(0 0 0 / 0.55);
+  }
 }
 
 /* ---------- Connect tokens to Tailwind utilities ---------- */
@@ -48,18 +117,61 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-text: var(--accent-text);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-ring: var(--ring);
+  --color-board: var(--board);
+  --color-board-foreground: var(--board-foreground);
+  --color-board-muted: var(--board-muted);
+  --color-board-price: var(--board-price);
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display:
     'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 30px -12px rgb(4 120 87 / 0.25);
+  --shadow-soft: 0 1px 2px var(--shadow-key), 0 12px 28px -18px var(--shadow-ambient);
+  --shadow-lift: 0 2px 4px var(--shadow-key), 0 22px 40px -20px var(--shadow-ambient);
+
+  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* A sideways-scrolling row (category tabs, admin tabs) without a visible scrollbar */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer base {
@@ -72,13 +184,20 @@
 
   html {
     scroll-behavior: smooth;
+    /* Stop phones enlarging text on their own when the device is rotated */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
+    min-width: 320px;
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -87,11 +206,127 @@
   h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    /* Avoid a lonely last word on a heading (ignored by browsers that lack it) */
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
   }
 
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  /* Anything scrolled to (a #link, or the page focus after navigation) clears the sticky navbar */
+  :target,
+  [tabindex='-1'] {
+    scroll-margin-top: 5rem;
+  }
+
+  /* No 300 ms tap delay / double-tap zoom on controls */
+  a,
+  button,
+  label,
+  select,
+  summary,
+  [role='button'],
+  [role='switch'] {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='switch']:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  /* ----- Form controls: one consistent look in every browser ----- */
+  input,
+  select,
+  textarea {
+    color: var(--foreground);
+    accent-color: var(--primary);
+  }
+
+  input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])),
+  select,
+  textarea {
+    border-color: var(--input);
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+
+  input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])):hover,
+  select:hover,
+  textarea:hover {
+    border-color: var(--muted-foreground);
+  }
+
+  /* Text boxes get a soft ring instead of the offset outline used by buttons and links */
+  input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid transparent; /* stays visible in Windows High Contrast mode */
+    outline-offset: 0;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 28%, transparent);
+  }
+
+  ::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1; /* Firefox fades placeholders by default */
+  }
+
+  /* One custom arrow for every <select>, so it looks the same in Chrome, Safari and Firefox */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.5rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      calc(100% - 1.125rem) 55%,
+      calc(100% - 0.8125rem) 55%;
+    background-size:
+      0.3125rem 0.3125rem,
+      0.3125rem 0.3125rem;
+    background-repeat: no-repeat;
+  }
+
+  /* The drop-down list itself (Windows and Linux draw it with these colours) */
+  option {
+    background-color: var(--card);
+    color: var(--foreground);
+  }
+
+  /* Chrome and Safari paint autofilled boxes pale blue/yellow: keep our theme instead */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+    -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+    box-shadow: 0 0 0 1000px var(--card) inset;
+  }
+
+  /* Safari adds its own magnifier and clear button to search boxes */
+  input[type='search']::-webkit-search-decoration,
+  input[type='search']::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -102,7 +337,28 @@
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* ---------- Outside every layer on purpose: these must beat utility classes ---------- */
+
+/* iPhones zoom the whole page when a focused text box has text smaller than 16px.
+   Our boxes use `text-sm` (14px), so on touch screens we lift them to 16px. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/* While the theme is switching, skip transitions so every colour changes in the same frame */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }

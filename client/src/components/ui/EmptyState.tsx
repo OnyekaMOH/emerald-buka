@@ -10,7 +10,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, description, children }: EmptyStateProps) {
   return (
-    <div className="grid place-items-center rounded-2xl border-2 border-dashed bg-card/50 px-6 py-16 text-center">
+    <div className="grid place-items-center rounded-2xl border-2 border-dashed bg-card/50 px-6 py-12 text-center sm:py-16">
       <div className="max-w-sm space-y-3">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
           <Icon className="size-6" aria-hidden="true" />

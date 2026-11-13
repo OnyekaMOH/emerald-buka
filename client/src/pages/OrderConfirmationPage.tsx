@@ -87,9 +87,7 @@ export function OrderConfirmationPage() {
         <section aria-label="Order details" className="space-y-6 rounded-2xl border bg-card p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Order number
-              </p>
+              <p className="text-sm font-semibold text-muted-foreground">Order number</p>
               <p className="font-display text-2xl font-extrabold">{order.orderNumber}</p>
             </div>
             <Badge tone="primary">{statusLabel(order.status)}</Badge>

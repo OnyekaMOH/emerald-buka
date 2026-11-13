@@ -1,4 +1,4 @@
-import { Flame, Leaf } from 'lucide-react';
+import { ArrowUpRight, Flame, Leaf } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Meal } from '@buka/shared';
 import { Badge } from '../../components/ui/Badge';
@@ -19,13 +19,20 @@ export function MealCard({ meal, categoryName }: MealCardProps) {
     <article
       className={cn(
         // "relative" is needed so the stretched link below covers THIS card only
-        'relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-soft transition-shadow hover:shadow-lg',
+        'relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-soft transition-[box-shadow,border-color] duration-200 hover:border-input hover:shadow-lift',
         // show a focus ring around the whole card when the link is focused by keyboard
         'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring',
-        !meal.isAvailable && 'opacity-75',
+        // the name of the tailwind group: lets the photo react when the card is hovered
+        'group',
       )}
     >
-      <div className="aspect-[4/3] w-full overflow-hidden bg-muted">
+      <div
+        className={cn(
+          'aspect-[4/3] w-full overflow-hidden bg-muted transition-transform duration-300 ease-out group-hover:scale-[1.03]',
+          // Sold out: the photo is greyed, the text stays fully readable
+          !meal.isAvailable && 'opacity-60 grayscale',
+        )}
+      >
         <MealImage
           src={meal.imageUrl}
           alt={meal.name}
@@ -35,16 +42,14 @@ export function MealCard({ meal, categoryName }: MealCardProps) {
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         {categoryName ? (
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {categoryName}
-          </p>
+          <p className="text-xs font-semibold text-muted-foreground">{categoryName}</p>
         ) : null}
 
         <h3 className="text-lg font-bold leading-snug">
           {/* The ::after layer stretches this ONE link over the whole card (big tap target) */}
           <Link
             to={`/menu/${meal.slug}`}
-            className="after:absolute after:inset-0 after:content-['']"
+            className="outline-none after:absolute after:inset-0 after:content-['']"
           >
             {meal.name}
           </Link>
@@ -83,12 +88,15 @@ export function MealCard({ meal, categoryName }: MealCardProps) {
           </ul>
         ) : null}
 
-        <div className="mt-auto flex items-end justify-between pt-1">
-          <p className="font-display text-xl font-extrabold text-primary">
+        <div className="mt-auto flex items-end justify-between gap-3 pt-1">
+          <p className="font-display text-xl font-extrabold tabular-nums text-primary">
             {formatNaira(meal.price)}
           </p>
-          <span aria-hidden="true" className="text-sm font-semibold text-primary">
-            View meal
+          <span
+            aria-hidden="true"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+          >
+            <ArrowUpRight className="size-4" />
           </span>
         </div>
       </div>

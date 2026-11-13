@@ -62,7 +62,7 @@ export function CartPage() {
                 clearCart();
                 setConfirmingClear(false);
               }}
-              className="rounded-xl bg-red-700 px-3 py-2 text-sm font-semibold text-white hover:bg-red-800"
+              className="rounded-xl bg-destructive px-3 py-2 text-sm font-semibold text-destructive-foreground transition-opacity hover:opacity-90"
             >
               Yes, clear
             </button>

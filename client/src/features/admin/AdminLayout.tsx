@@ -18,7 +18,7 @@ export function AdminLayout() {
     <>
       <div className="border-b bg-card">
         <Container>
-          <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto py-2">
+          <nav aria-label="Admin sections" className="no-scrollbar flex gap-1 overflow-x-auto py-2">
             {sections.map((section) => (
               <NavLink
                 key={section.to}
@@ -26,7 +26,7 @@ export function AdminLayout() {
                 end={section.end}
                 className={({ isActive }) =>
                   cn(
-                    'shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition-colors',
+                    'inline-flex h-10 shrink-0 items-center rounded-xl px-4 text-sm font-semibold transition-colors',
                     isActive
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',

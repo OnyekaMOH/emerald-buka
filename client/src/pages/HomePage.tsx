@@ -20,6 +20,7 @@ import { buttonStyles } from '../components/ui/button-styles';
 import { Card } from '../components/ui/Card';
 import { ImagePlaceholder } from '../components/ui/ImagePlaceholder';
 import { FeaturedMeals } from '../features/menu/FeaturedMeals';
+import { MenuBoard } from '../features/menu/MenuBoard';
 import { LOYALTY_NAIRA_PER_POINT, RIDER_DELIVERY_FEE_NGN, SITE } from '../lib/constants';
 import { formatNaira } from '../lib/format';
 import { HERO_IMAGE } from '../mocks/images';
@@ -78,28 +79,23 @@ const VISIT_DETAILS = [
 export function HomePage() {
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
+      {/* Hero: the words on one side, the live price board (or your own photo) on the other */}
+      <section className="relative overflow-hidden border-b">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-primary/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 size-80 rounded-full bg-accent/20 blur-3xl"
+          className="pointer-events-none absolute -right-24 -top-32 size-[28rem] rounded-full bg-primary/15 blur-3xl"
         />
 
-        <Container className="relative grid items-center gap-10 py-14 md:grid-cols-2 md:py-24">
+        <Container className="relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-24">
           <div className="space-y-6">
-            <Badge tone="primary">Now taking online orders</Badge>
-            <h1 className="text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">
-              Fresh buka meals, <span className="text-primary">ordered in minutes.</span>
+            <h1 className="text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-6xl xl:text-7xl">
+              Fresh buka meals, ordered in minutes.
             </h1>
-            <p className="max-w-lg text-lg text-muted-foreground">
+            <p className="max-w-lg text-lg leading-relaxed text-muted-foreground">
               Browse, customise and pay online. Pick up for free or have a rider bring it to you.
               Earn points on every order.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link to="/menu" className={buttonStyles({ size: 'lg' })}>
                 Browse the menu
               </Link>
@@ -107,7 +103,7 @@ export function HomePage() {
                 Track an order
               </Link>
             </div>
-            <ul className="flex flex-wrap gap-2 pt-2">
+            <ul className="flex flex-wrap gap-2 pt-1">
               <li>
                 <Badge>Pickup: free</Badge>
               </li>
@@ -120,13 +116,19 @@ export function HomePage() {
             </ul>
           </div>
 
-          <div className="aspect-[4/3] w-full">
-            <ImagePlaceholder
-              src={HERO_IMAGE}
-              alt={`${SITE.name} signature meal`}
-              fixHint="Replace in client/src/mocks/images.ts (HERO_IMAGE)"
-            />
-          </div>
+          {/* Set HERO_IMAGE in client/src/mocks/images.ts to show your own photo here instead */}
+          {HERO_IMAGE ? (
+            <div className="aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-lift">
+              <ImagePlaceholder
+                src={HERO_IMAGE}
+                alt={`${SITE.name} signature meal`}
+                fixHint="client/src/mocks/images.ts (HERO_IMAGE)"
+                className="rounded-none"
+              />
+            </div>
+          ) : (
+            <MenuBoard />
+          )}
         </Container>
       </section>
 
@@ -134,10 +136,10 @@ export function HomePage() {
       <FeaturedMeals />
 
       {/* How it works */}
-      <section className="border-y bg-muted/40 py-16">
+      <section className="border-y bg-muted/40 py-14 sm:py-20">
         <Container className="space-y-10">
           <div className="max-w-xl space-y-2">
-            <h2 className="text-3xl font-extrabold">How it works</h2>
+            <h2 className="text-3xl font-extrabold sm:text-4xl">How it works</h2>
             <p className="text-muted-foreground">Four simple steps from craving to table.</p>
           </div>
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -166,17 +168,17 @@ export function HomePage() {
       </section>
 
       {/* Features */}
-      <section className="py-16">
+      <section className="py-14 sm:py-20">
         <Container className="space-y-10">
           <div className="max-w-xl space-y-2">
-            <h2 className="text-3xl font-extrabold">Made for hungry people</h2>
+            <h2 className="text-3xl font-extrabold sm:text-4xl">Made for hungry people</h2>
             <p className="text-muted-foreground">Everything you need for a smooth order.</p>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((feature) => (
               <li key={feature.title}>
                 <Card className="flex h-full gap-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/20 text-accent-foreground dark:text-accent">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/20 text-accent-text">
                     <feature.icon className="size-5" aria-hidden="true" />
                   </span>
                   <div className="space-y-1">
@@ -191,12 +193,12 @@ export function HomePage() {
       </section>
 
       {/* Visit us: shows the placeholders until you replace them in lib/constants.ts */}
-      <section aria-labelledby="visit-heading" className="border-y bg-muted/40 py-16">
+      <section aria-labelledby="visit-heading" className="border-y bg-muted/40 py-14 sm:py-20">
         <Container className="space-y-8">
-          <h2 id="visit-heading" className="text-3xl font-extrabold">
+          <h2 id="visit-heading" className="text-3xl font-extrabold sm:text-4xl">
             Visit us
           </h2>
-          <ul className="grid gap-4 sm:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-3">
             {VISIT_DETAILS.map((detail) => (
               <li key={detail.label}>
                 <Card className="flex h-full gap-4">
@@ -215,14 +217,18 @@ export function HomePage() {
       </section>
 
       {/* Call to action */}
-      <section className="py-20">
+      <section className="py-14 sm:py-20">
         <Container>
-          <div className="rounded-3xl bg-primary px-6 py-12 text-center text-primary-foreground sm:px-12">
-            <h2 className="text-3xl font-extrabold sm:text-4xl">Hungry? Start your order.</h2>
-            <p className="mx-auto mt-3 max-w-md">Your next favourite meal is a few taps away.</p>
+          <div className="flex flex-col items-start gap-6 rounded-3xl bg-board px-6 py-10 text-board-foreground sm:px-12 sm:py-14 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-2">
+              <h2 className="text-3xl font-extrabold sm:text-4xl">Hungry? Start your order.</h2>
+              <p className="max-w-md text-board-muted">
+                Your next favourite meal is a few taps away.
+              </p>
+            </div>
             <Link
               to="/menu"
-              className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-background px-6 font-semibold text-foreground transition-opacity hover:opacity-90"
+              className="inline-flex h-12 w-full shrink-0 items-center justify-center rounded-xl bg-board-foreground px-6 font-semibold text-board transition-opacity hover:opacity-90 sm:w-auto"
             >
               See the menu
             </Link>

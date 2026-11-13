@@ -11,7 +11,7 @@ interface QuantityStepperProps {
 }
 
 const stepButton =
-  'inline-flex size-11 items-center justify-center rounded-xl border bg-card text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex size-11 items-center justify-center rounded-xl border border-input bg-card text-foreground transition-colors hover:bg-muted active:scale-95 disabled:pointer-events-none disabled:opacity-50';
 
 export function QuantityStepper({
   value,
@@ -34,7 +34,7 @@ export function QuantityStepper({
       </button>
 
       {/* <output> + aria-live: screen readers hear the new number */}
-      <output aria-live="polite" className="min-w-8 text-center text-lg font-bold">
+      <output aria-live="polite" className="min-w-8 text-center text-lg font-bold tabular-nums">
         {value}
       </output>
 

@@ -6,7 +6,7 @@ import { statusLabel } from '../../lib/status-label';
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   if (status === 'CANCELLED') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-600/10 px-3 py-1 text-xs font-semibold text-red-700 dark:text-red-400">
+      <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive">
         {statusLabel(status)}
       </span>
     );

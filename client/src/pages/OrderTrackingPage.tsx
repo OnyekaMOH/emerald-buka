@@ -74,9 +74,7 @@ export function OrderTrackingPage() {
         </Link>
 
         <header className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Order number
-          </p>
+          <p className="text-sm font-semibold text-muted-foreground">Order number</p>
           <h1 className="font-display text-3xl font-extrabold">{order.orderNumber}</h1>
           <div className="flex flex-wrap items-center gap-3">
             <OrderStatusBadge status={order.status} />

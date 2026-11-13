@@ -9,9 +9,9 @@ interface CategoryTabsProps {
 
 function tabClass(active: boolean) {
   return cn(
-    'shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors',
+    'inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors',
     active
-      ? 'border-primary bg-primary text-primary-foreground'
+      ? 'border-primary bg-primary text-primary-foreground shadow-soft'
       : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
   );
 }
@@ -20,7 +20,7 @@ export function CategoryTabs({ categories, activeSlug, onSelect }: CategoryTabsP
   return (
     <nav aria-label="Menu categories">
       {/* On phones the row scrolls sideways instead of wrapping */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <button
           type="button"
           aria-pressed={activeSlug === undefined}

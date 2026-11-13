@@ -36,7 +36,7 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
       return (
         <span
           aria-hidden="true"
-          className="ml-1 hidden h-9 w-20 animate-pulse rounded-xl bg-muted sm:block"
+          className="ml-1 hidden h-10 w-20 animate-pulse rounded-xl bg-muted md:block"
         />
       );
     }
@@ -45,7 +45,7 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
       return (
         <Link
           to="/login"
-          className={buttonStyles({ size: 'sm', className: 'ml-1 hidden sm:inline-flex' })}
+          className={buttonStyles({ size: 'sm', className: 'ml-1 hidden md:inline-flex' })}
         >
           Log in
         </Link>
@@ -53,7 +53,7 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
     }
 
     return (
-      <div className="ml-1 hidden items-center gap-1 sm:flex">
+      <div className="ml-1 hidden items-center gap-1 md:flex">
         {user.role === 'ADMIN' ? (
           <Link to="/admin" className={buttonStyles({ variant: 'ghost', size: 'sm' })}>
             <ShieldCheck className="size-4" aria-hidden="true" />
@@ -70,7 +70,8 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
         </Link>
         <Button variant="ghost" size="sm" onClick={handleLogout} loading={logout.isPending}>
           <LogOut className="size-4" aria-hidden="true" />
-          Log out
+          {/* Icon only on medium screens, where the bar is tight; the words stay for screen readers */}
+          <span className="sr-only lg:not-sr-only">Log out</span>
         </Button>
       </div>
     );
@@ -101,10 +102,10 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
       <Link
         to="/account"
         onClick={onNavigate}
-        className="flex items-center gap-2 rounded-xl px-1 py-2 text-sm font-semibold hover:bg-muted"
+        className="flex h-12 items-center gap-2 rounded-xl px-3.5 font-semibold hover:bg-muted"
       >
-        <User className="size-4 text-primary" aria-hidden="true" />
-        {user.fullName}
+        <User className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <span className="truncate">{user.fullName}</span>
       </Link>
       {user.role === 'ADMIN' ? (
         <Link

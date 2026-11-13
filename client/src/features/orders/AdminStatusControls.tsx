@@ -62,13 +62,13 @@ export function AdminStatusControls({ order }: { order: PlacedOrder }) {
               }
             }}
           >
-            <span className="text-red-700 dark:text-red-400">Cancel order</span>
+            <span className="text-destructive">Cancel order</span>
           </Button>
         ) : null}
       </div>
 
       {failureMessage ? (
-        <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {failureMessage}
         </p>
       ) : null}
