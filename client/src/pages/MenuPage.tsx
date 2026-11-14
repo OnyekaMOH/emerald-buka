@@ -121,11 +121,11 @@ export function MenuPage() {
   }
 
   return (
-    <Container className="space-y-8 py-10">
-      <header className="space-y-2">
+    <Container className="space-y-5 py-6 sm:space-y-8 sm:py-10">
+      <header className="space-y-1 sm:space-y-2">
         <h1 className="text-3xl font-extrabold sm:text-4xl">Our menu</h1>
         {/* REPLACE: remove this line when the real menu is entered */}
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground sm:text-base">
           These are placeholder meals. The restaurant&apos;s real menu replaces them before launch.
         </p>
       </header>

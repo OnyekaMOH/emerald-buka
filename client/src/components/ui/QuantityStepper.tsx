@@ -22,7 +22,7 @@ export function QuantityStepper({
   label,
 }: QuantityStepperProps) {
   return (
-    <div role="group" aria-label={label} className="inline-flex items-center gap-3">
+    <div role="group" aria-label={label} className="inline-flex items-center gap-2 sm:gap-3">
       <button
         type="button"
         aria-label="Decrease quantity"
