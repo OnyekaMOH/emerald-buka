@@ -5,7 +5,7 @@ import {
   ADDON_TEMPLATES,
   PLACEHOLDER_CATEGORIES,
   PLACEHOLDER_MEALS,
-  placeholderImageUrl,
+  seedImageUrl,
 } from '@buka/shared';
 
 const prisma = new PrismaClient();
@@ -43,7 +43,7 @@ async function main() {
       name: m.name,
       description: m.description,
       price: m.price,
-      imageUrl: placeholderImageUrl(m.slug),
+      imageUrl: seedImageUrl(m.slug),
       isSpicy: m.isSpicy,
       isVegetarian: m.isVegetarian,
       categoryId: category.id,

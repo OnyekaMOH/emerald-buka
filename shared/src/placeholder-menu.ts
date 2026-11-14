@@ -132,3 +132,17 @@ export const ADDON_TEMPLATES: Record<string, { name: string; price: number }[]> 
 // the UI will show a styled fallback when it is missing (we build that in Phase 4).
 export const placeholderImageUrl = (slug: string): string =>
   `/images/meals/PLACEHOLDER-${slug}.jpg`;
+
+/**
+ * Sample meals that DO have a picture in client/public/images/meals/ (key = the meal slug).
+ * REPLACE: add a line here when you add a picture for another sample meal, so re-running the seed
+ * keeps it. Pictures added through Admin, Menu, Edit are stored in the database, not here.
+ */
+export const SEED_MEAL_IMAGES: Readonly<Record<string, string>> = {
+  'jollof-rice': '/images/meals/jollof-rice.svg',
+  'fried-rice': '/images/meals/fried-rice.svg',
+};
+
+/** The picture path the seed stores for a sample meal: the real picture if there is one */
+export const seedImageUrl = (slug: string): string =>
+  SEED_MEAL_IMAGES[slug] ?? placeholderImageUrl(slug);
