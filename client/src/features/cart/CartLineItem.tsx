@@ -13,8 +13,8 @@ export function CartLineItem({ line }: { line: CartLine }) {
   const lineKey = getLineKey(line);
 
   return (
-    <article className="flex gap-4 rounded-2xl border bg-card p-4">
-      <div className="size-20 shrink-0 overflow-hidden rounded-xl border bg-muted sm:size-24">
+    <article className="flex gap-3 rounded-2xl border bg-card p-3 sm:gap-4 sm:p-4">
+      <div className="size-16 shrink-0 overflow-hidden rounded-xl border bg-muted sm:size-24">
         <MealImage src={line.imageUrl} alt={line.name} fixHint={mealPhotoHint()} />
       </div>
 
@@ -48,7 +48,8 @@ export function CartLineItem({ line }: { line: CartLine }) {
           </p>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3">
+        {/* flex-wrap: on the narrowest phones the Remove button drops below instead of pushing the page wide */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-3">
           <QuantityStepper
             label={`Quantity of ${line.name}`}
             value={line.quantity}
@@ -58,10 +59,11 @@ export function CartLineItem({ line }: { line: CartLine }) {
           <button
             type="button"
             onClick={() => removeLine(lineKey)}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Trash2 className="size-4" aria-hidden="true" />
-            <span>
+            {/* Phones show the bin icon only; the full words stay for screen readers */}
+            <span className="max-sm:sr-only">
               Remove<span className="sr-only"> {line.name} from cart</span>
             </span>
           </button>

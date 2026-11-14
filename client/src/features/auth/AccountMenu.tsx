@@ -43,10 +43,7 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
 
     if (!user) {
       return (
-        <Link
-          to="/login"
-          className={buttonStyles({ size: 'sm', className: 'ml-1 hidden md:inline-flex' })}
-        >
+        <Link to="/login" className={buttonStyles({ size: 'sm', className: 'ml-1 max-md:hidden' })}>
           Log in
         </Link>
       );
