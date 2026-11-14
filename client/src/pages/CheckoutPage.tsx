@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Info, Lock, ShoppingBag } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { preconnect } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
@@ -16,14 +17,18 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Spinner } from '../components/ui/Spinner';
 import { TextField } from '../components/ui/TextField';
+import { useAuth } from '../features/auth/useAuth';
 import { useCart } from '../features/cart/cart-context';
 import { buildOrderInput } from '../features/checkout/build-order-input';
 import { checkoutDefaults, makeCheckoutSchema } from '../features/checkout/checkout-schema';
 import type { CheckoutFormValues } from '../features/checkout/checkout-schema';
+import { CheckoutPayBar } from '../features/checkout/CheckoutPayBar';
 import { CheckoutSummary } from '../features/checkout/CheckoutSummary';
 import { FulfillmentChoice } from '../features/checkout/FulfillmentChoice';
 import { usePlaceOrder } from '../features/checkout/usePlaceOrder';
-import { useStartCardPayment } from '../features/checkout/useStartCardPayment';
+import { preloadPaystackPopup } from '../features/checkout/paystack-popup';
+import { useCardPayment } from '../features/checkout/useCardPayment';
+import { cn } from '../lib/cn';
 import { usePageTitle } from '../lib/use-page-title';
 
 /** Which payment the server offers. Asked once; the answer only changes when the server restarts. */
@@ -85,12 +90,17 @@ export function CheckoutPage() {
 
 function CheckoutForm({ provider }: { provider: PaymentProvider }) {
   const { lines } = useCart();
+  const { user } = useAuth();
   const cardPayment = provider === 'paystack';
-  // Open the connection to Paystack while the customer is still typing, so its page starts loading
-  // sooner after "Pay". This sends no data about the customer or the order: it is only a handshake.
+  // Get ready while the customer is still typing, so the payment form opens sooner after "Pay":
+  // a handshake with Paystack, and our own copy of its pop-up library. Neither sends any data
+  // about the customer or the order.
   if (cardPayment) preconnect(PAYSTACK_CHECKOUT_ORIGIN);
+  useEffect(() => {
+    if (cardPayment) preloadPaystackPopup();
+  }, [cardPayment]);
   const placeOrder = usePlaceOrder(); // demo payment: places the order at once
-  const startPayment = useStartCardPayment(); // Paystack: goes to Paystack's page first
+  const cardPay = useCardPayment(); // Paystack: its form opens on top of this page
 
   // ONE demo payment reference per visit to this page, reused on every retry. If a double click or
   // a lost connection sends the order twice, the server answers with the same order, never a second.
@@ -107,20 +117,21 @@ function CheckoutForm({ provider }: { provider: PaymentProvider }) {
     formState: { errors },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: checkoutDefaults,
+    // The phone box starts with the number on the account; the customer can change it for this order
+    defaultValues: { ...checkoutDefaults, phone: user?.phone ?? '' },
     mode: 'onTouched', // show a field's error after the person leaves it, then keep it up to date
   });
 
   const fulfillment = watch('fulfillment');
   const isDelivery = fulfillment === 'DELIVERY';
 
-  // While Paystack's page is opening, keep everything switched off (isSuccess = leaving the page)
-  const isBusy = placeOrder.isPending || startPayment.isPending || startPayment.isSuccess;
+  // While an order is being placed or Paystack's form is open, keep everything switched off
+  const isBusy = placeOrder.isPending || cardPay.isBusy;
 
   const onSubmit = (values: CheckoutFormValues) => {
     // Only the order details go out: no prices, and never the card fields (see build-order-input.ts)
     const input = buildOrderInput(values, lines, paymentReference);
-    if (cardPayment) startPayment.mutate(input);
+    if (cardPayment) void cardPay.pay(input);
     else placeOrder.mutate(input);
   };
 
@@ -128,12 +139,13 @@ function CheckoutForm({ provider }: { provider: PaymentProvider }) {
     ? placeOrder.error instanceof OrderRejectedError
       ? placeOrder.error.message
       : getErrorMessage(placeOrder.error)
-    : startPayment.isError
-      ? (getApiErrorDetail(startPayment.error) ?? getErrorMessage(startPayment.error))
+    : cardPay.error
+      ? (getApiErrorDetail(cardPay.error) ?? getErrorMessage(cardPay.error))
       : null;
 
   return (
-    <Container className="space-y-8 py-8 sm:py-10">
+    // pb-28: on phones and tablets the Pay bar is fixed to the bottom, so the page ends above it
+    <Container className="space-y-8 pb-28 pt-8 sm:pt-10 lg:pb-10">
       <header className="space-y-1">
         <h1 className="text-3xl font-extrabold sm:text-4xl">Checkout</h1>
         <p className="text-muted-foreground">Almost there. Choose how you want it and pay.</p>
@@ -194,17 +206,27 @@ function CheckoutForm({ provider }: { provider: PaymentProvider }) {
             </fieldset>
           </fieldset>
 
+          {/* The customer closed Paystack's form: say plainly that nothing was charged or ordered */}
+          {cardPay.wasCancelled && !submitError ? (
+            <FormMessage role="status" className="border bg-muted">
+              <p className="font-medium">The payment was not completed, so no order was placed.</p>
+              <p className="mt-1 text-muted-foreground">
+                Your cart is still here. Press Pay when you are ready to try again.
+              </p>
+            </FormMessage>
+          ) : null}
+
           {/* role="alert": screen readers announce the problem straight away */}
           {submitError ? (
-            <div
+            <FormMessage
               role="alert"
-              className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm font-medium"
+              className="border border-destructive/40 bg-destructive/10 font-medium"
             >
               <p>{submitError}</p>
               <p className="mt-1 font-normal text-muted-foreground">
                 Your cart is safe. You can fix the problem and try again.
               </p>
-            </div>
+            </FormMessage>
           ) : null}
         </form>
 
@@ -216,24 +238,53 @@ function CheckoutForm({ provider }: { provider: PaymentProvider }) {
           />
         </div>
       </div>
+
+      <CheckoutPayBar fulfillment={fulfillment} isSubmitting={isBusy} cardPayment={cardPayment} />
     </Container>
   );
 }
 
-/** Paystack: no card boxes here at all. The card is typed on Paystack's own secure page. */
+/**
+ * A message about the order or the payment. The Pay button can be far from this spot (beside the
+ * form on wide screens, at the bottom of the screen on phones), so when the message appears it
+ * brings itself into view. Nobody should be left wondering whether pressing Pay did anything.
+ */
+function FormMessage({
+  role,
+  className,
+  children,
+}: {
+  role: 'alert' | 'status';
+  className: string;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.current?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, []);
+
+  return (
+    <div ref={box} role={role} className={cn('rounded-xl p-4 text-sm', className)}>
+      {children}
+    </div>
+  );
+}
+
+/** Paystack: no card boxes here at all. The card is typed in Paystack's own secure form. */
 function PaystackNotice() {
   return (
     <div className="flex gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
       <Lock className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
       <div className="space-y-1">
         <p>
-          <strong>Pay securely with Paystack.</strong> When you press Pay, you will go to
-          Paystack&apos;s page to pay, then come straight back here. Emerald Buka never sees or
-          stores your card.
+          <strong>Pay securely with Paystack.</strong> When you press Pay, Paystack&apos;s payment
+          form opens on this page. Emerald Buka never sees or stores your card.
         </p>
         <p className="text-muted-foreground">
-          <strong>Test mode:</strong> no real money is taken. Use a Paystack test card, for example
-          4084 0840 8408 4081, any future expiry date and any 3-digit CVV. Never use a real card.
+          <strong>Test mode:</strong> no real money is taken. Choose a test option in the form, or
+          use the test card 4084 0840 8408 4081 with any future expiry date and any 3-digit CVV.
+          Never use a real card.
         </p>
       </div>
     </div>

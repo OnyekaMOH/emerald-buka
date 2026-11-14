@@ -102,7 +102,7 @@ export function getPaymentConfig(): { cardPayments: boolean } {
 export async function startCardPayment(
   userId: string,
   input: StartPaymentInput,
-): Promise<{ reference: string; authorizationUrl: string }> {
+): Promise<{ reference: string; authorizationUrl: string; accessCode: string }> {
   if (!isCardPaymentEnabled()) throw cardPaymentOff();
 
   // Paystack needs an email for its receipt. It comes from the account, never from the request.
@@ -123,14 +123,14 @@ export async function startCardPayment(
     priced,
   };
 
-  const authorizationUrl = await initializeTransaction({
+  const { authorizationUrl, accessCode } = await initializeTransaction({
     email: user.email,
     amountKobo,
     reference,
     callbackUrl: `${env.CLIENT_ORIGIN}/checkout/paystack-return`,
     metadata: snapshot,
   });
-  return { reference, authorizationUrl };
+  return { reference, authorizationUrl, accessCode };
 }
 
 /** STEP 2: ask Paystack what happened, and save the order only for a confirmed, matching payment */

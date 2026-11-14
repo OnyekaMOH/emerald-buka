@@ -13,8 +13,9 @@ import { useCart } from '../features/cart/cart-context';
 import { usePageTitle } from '../lib/use-page-title';
 
 /*
- * Paystack sends the customer here after the payment page:
- *   /checkout/paystack-return?trxref=EBP-...&reference=EBP-...
+ * The customer arrives here in one of two ways, both with ?reference=EBP-... in the address:
+ *   1. The checkout moves here when Paystack's pop-up form reports a payment (the usual way).
+ *   2. Paystack's own page sends the browser here (the fallback, when the pop-up could not open).
  * This page asks OUR server to confirm the payment with Paystack. The address alone proves nothing:
  * anyone can type it. Only the server's check with the secret key decides whether an order is made.
  */

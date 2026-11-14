@@ -7,6 +7,8 @@ export interface AuthUser {
   id: string;
   fullName: string;
   email: string;
+  /** The phone number given at registration. Used to fill in the checkout form. */
+  phone: string;
   role: UserRole;
 }
 

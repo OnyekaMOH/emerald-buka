@@ -7,6 +7,17 @@ import { formatNaira } from '../../lib/format';
 import { useCart } from '../cart/cart-context';
 import { getLineKey, getLineTotal } from '../cart/cart-types';
 
+/** The words on the Pay button, shared by the summary (wide screens) and the bottom bar (phones) */
+export function payButtonLabel(options: {
+  cardPayment: boolean;
+  isSubmitting: boolean;
+  total: number;
+}): string {
+  const { cardPayment, isSubmitting, total } = options;
+  if (cardPayment) return isSubmitting ? 'Opening Paystack…' : `Pay ${formatNaira(total)}`;
+  return isSubmitting ? 'Placing your order…' : `Place order · ${formatNaira(total)}`;
+}
+
 interface CheckoutSummaryProps {
   fulfillment: FulfillmentType;
   isSubmitting: boolean;
@@ -76,8 +87,9 @@ export function CheckoutSummary({
         </div>
       </dl>
 
-      <div className="flex gap-3 rounded-xl bg-accent p-3 text-sm text-accent-foreground">
-        <Gift className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      {/* A quiet note: the total and the Pay button should be the loudest things here */}
+      <div className="flex gap-3 rounded-xl bg-accent/15 p-3 text-sm">
+        <Gift className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden="true" />
         <p>
           You will earn <strong>{points}</strong> loyalty {points === 1 ? 'point' : 'points'} when
           this order is completed (1 point for every {formatNaira(POINTS_PER_NAIRA)} of food,
@@ -85,21 +97,16 @@ export function CheckoutSummary({
         </p>
       </div>
 
-      {/* "form" links this button to the checkout form, even though it sits outside it */}
+      {/* "form" links this button to the checkout form, even though it sits outside it.
+          Wide screens only: on phones and tablets the same button lives in <CheckoutPayBar />. */}
       <Button
         type="submit"
         form="checkout-form"
         size="lg"
-        className="w-full"
+        className="w-full max-lg:hidden"
         disabled={isSubmitting}
       >
-        {cardPayment
-          ? isSubmitting
-            ? 'Opening Paystack…'
-            : `Pay ${formatNaira(total)} with Paystack`
-          : isSubmitting
-            ? 'Placing your order…'
-            : `Place order · ${formatNaira(total)}`}
+        {payButtonLabel({ cardPayment, isSubmitting, total })}
       </Button>
     </aside>
   );
