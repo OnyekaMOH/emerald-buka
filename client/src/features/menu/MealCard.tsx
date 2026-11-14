@@ -5,6 +5,7 @@ import { Badge } from '../../components/ui/Badge';
 import { cn } from '../../lib/cn';
 import { formatNaira } from '../../lib/format';
 import { MealImage } from './MealImage';
+import { mealPhotoHint } from '../../lib/meal-image';
 
 interface MealCardProps {
   meal: Meal;
@@ -33,11 +34,7 @@ export function MealCard({ meal, categoryName }: MealCardProps) {
           !meal.isAvailable && 'opacity-60 grayscale',
         )}
       >
-        <MealImage
-          src={meal.imageUrl}
-          alt={meal.name}
-          fixHint={`mocks/images.ts: add MEAL_IMAGES['${meal.slug}']`}
-        />
+        <MealImage src={meal.imageUrl} alt={meal.name} fixHint={mealPhotoHint(meal.slug)} />
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">

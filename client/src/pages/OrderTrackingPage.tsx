@@ -90,6 +90,14 @@ export function OrderTrackingPage() {
           </p>
         </header>
 
+        {/* The reason is text typed by the restaurant; React shows it as plain text, never as HTML */}
+        {order.status === 'CANCELLED' && order.cancelReason ? (
+          <p className="break-words rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+            <span className="font-semibold">Why it was cancelled: </span>
+            {order.cancelReason}
+          </p>
+        ) : null}
+
         {/* Screen readers hear a short message whenever the status changes */}
         <p role="status" className="sr-only">
           Order status: {statusLabel(order.status)}. {statusDescription(order.status)}

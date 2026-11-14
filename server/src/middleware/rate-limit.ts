@@ -80,3 +80,13 @@ export const orderLimiter = createLimiter({
   message: 'You are placing orders very quickly. Please wait a few minutes and try again.',
   countOnlySuccesses: true,
 });
+
+/**
+ * Starting a Paystack payment: every start asks Paystack for a new payment page, so 20 in ten
+ * minutes from one address is plenty for a real customer and stops a script from spamming Paystack.
+ */
+export const paymentStartLimiter = createLimiter({
+  windowMinutes: 10,
+  limit: 20,
+  message: 'Too many payment attempts. Please wait a few minutes and try again.',
+});

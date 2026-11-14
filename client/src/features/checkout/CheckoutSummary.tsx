@@ -10,9 +10,15 @@ import { getLineKey, getLineTotal } from '../cart/cart-types';
 interface CheckoutSummaryProps {
   fulfillment: FulfillmentType;
   isSubmitting: boolean;
+  /** true with Paystack: the button sends the customer to Paystack's page instead of placing the order */
+  cardPayment?: boolean;
 }
 
-export function CheckoutSummary({ fulfillment, isSubmitting }: CheckoutSummaryProps) {
+export function CheckoutSummary({
+  fulfillment,
+  isSubmitting,
+  cardPayment = false,
+}: CheckoutSummaryProps) {
   const { lines, subtotal } = useCart();
 
   // All three numbers come from the shared rules, the same ones the server uses.
@@ -87,7 +93,13 @@ export function CheckoutSummary({ fulfillment, isSubmitting }: CheckoutSummaryPr
         className="w-full"
         disabled={isSubmitting}
       >
-        {isSubmitting ? 'Placing your order…' : `Place order · ${formatNaira(total)}`}
+        {cardPayment
+          ? isSubmitting
+            ? 'Opening Paystack…'
+            : `Pay ${formatNaira(total)} with Paystack`
+          : isSubmitting
+            ? 'Placing your order…'
+            : `Place order · ${formatNaira(total)}`}
       </Button>
     </aside>
   );

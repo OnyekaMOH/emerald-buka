@@ -1,48 +1,48 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Info, ShoppingBag } from 'lucide-react';
-import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Info, Lock, ShoppingBag } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Link } from 'react-router';
-import { getErrorMessage } from '../api/errors';
+import { getApiErrorDetail, getErrorMessage } from '../api/errors';
 import { OrderRejectedError } from '../api/orders';
+import { getPaymentProvider } from '../api/payments';
+import type { PaymentProvider } from '../api/payments';
 import { Container } from '../components/layout/Container';
 import { buttonStyles } from '../components/ui/button-styles';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ErrorState } from '../components/ui/ErrorState';
+import { Spinner } from '../components/ui/Spinner';
 import { TextField } from '../components/ui/TextField';
 import { useCart } from '../features/cart/cart-context';
 import { buildOrderInput } from '../features/checkout/build-order-input';
-import { checkoutDefaults, checkoutSchema } from '../features/checkout/checkout-schema';
+import { checkoutDefaults, makeCheckoutSchema } from '../features/checkout/checkout-schema';
 import type { CheckoutFormValues } from '../features/checkout/checkout-schema';
 import { CheckoutSummary } from '../features/checkout/CheckoutSummary';
 import { FulfillmentChoice } from '../features/checkout/FulfillmentChoice';
 import { usePlaceOrder } from '../features/checkout/usePlaceOrder';
+import { useStartCardPayment } from '../features/checkout/useStartCardPayment';
+import { usePageTitle } from '../lib/use-page-title';
 
-export function CheckoutPage() {
-  const { lines } = useCart();
-  const placeOrder = usePlaceOrder();
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors },
-  } = useForm<CheckoutFormValues>({
-    resolver: zodResolver(checkoutSchema),
-    defaultValues: checkoutDefaults,
-    mode: 'onTouched', // show a field's error after the person leaves it, then keep it up to date
+/** Which payment the server offers. Asked once; the answer only changes when the server restarts. */
+function usePaymentProvider() {
+  return useQuery({
+    queryKey: ['payments', 'provider'],
+    queryFn: getPaymentProvider,
+    staleTime: 5 * 60_000,
   });
+}
 
-  const fulfillment = watch('fulfillment');
-  const isDelivery = fulfillment === 'DELIVERY';
-
-  // Put "Checkout" in the browser tab, and restore the old title when leaving the page
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = 'Checkout | Emerald Buka';
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+/**
+ * The checkout page decides WHAT to show (empty cart, loading, error) and then hands over to the
+ * form. The form is only built once the payment type is known, so its rules never change while
+ * someone is typing.
+ */
+export function CheckoutPage() {
+  usePageTitle('Checkout');
+  const { lines } = useCart();
+  const provider = usePaymentProvider();
 
   if (lines.length === 0) {
     return (
@@ -60,16 +60,73 @@ export function CheckoutPage() {
     );
   }
 
+  if (provider.isPending) {
+    return (
+      <Container className="grid min-h-[50vh] place-items-center">
+        <Spinner label="Preparing checkout" className="size-8 text-primary" />
+      </Container>
+    );
+  }
+
+  if (provider.isError) {
+    return (
+      <Container className="py-12 sm:py-16">
+        <ErrorState
+          message={getErrorMessage(provider.error)}
+          onRetry={() => void provider.refetch()}
+        />
+      </Container>
+    );
+  }
+
+  return <CheckoutForm provider={provider.data} />;
+}
+
+function CheckoutForm({ provider }: { provider: PaymentProvider }) {
+  const { lines } = useCart();
+  const cardPayment = provider === 'paystack';
+  const placeOrder = usePlaceOrder(); // demo payment: places the order at once
+  const startPayment = useStartCardPayment(); // Paystack: goes to Paystack's page first
+
+  // ONE demo payment reference per visit to this page, reused on every retry. If a double click or
+  // a lost connection sends the order twice, the server answers with the same order, never a second.
+  // (With Paystack it is not used: the SERVER makes the Paystack reference.)
+  const [paymentReference] = useState(() => `DEMO-${crypto.randomUUID()}`);
+
+  // The rules are fixed for the life of this form (see CheckoutPage)
+  const schema = useMemo(() => makeCheckoutSchema(!cardPayment), [cardPayment]);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: checkoutDefaults,
+    mode: 'onTouched', // show a field's error after the person leaves it, then keep it up to date
+  });
+
+  const fulfillment = watch('fulfillment');
+  const isDelivery = fulfillment === 'DELIVERY';
+
+  // While Paystack's page is opening, keep everything switched off (isSuccess = leaving the page)
+  const isBusy = placeOrder.isPending || startPayment.isPending || startPayment.isSuccess;
+
   const onSubmit = (values: CheckoutFormValues) => {
     // Only the order details go out: no prices, and never the card fields (see build-order-input.ts)
-    placeOrder.mutate(buildOrderInput(values, lines));
+    const input = buildOrderInput(values, lines, paymentReference);
+    if (cardPayment) startPayment.mutate(input);
+    else placeOrder.mutate(input);
   };
 
   const submitError = placeOrder.isError
     ? placeOrder.error instanceof OrderRejectedError
       ? placeOrder.error.message
       : getErrorMessage(placeOrder.error)
-    : null;
+    : startPayment.isError
+      ? (getApiErrorDetail(startPayment.error) ?? getErrorMessage(startPayment.error))
+      : null;
 
   return (
     <Container className="space-y-8 py-8 sm:py-10">
@@ -87,28 +144,22 @@ export function CheckoutPage() {
           className="space-y-8"
         >
           {/* While the order is being sent, every field is switched off (no double submit) */}
-          <fieldset disabled={placeOrder.isPending} className="space-y-8">
+          <fieldset disabled={isBusy} className="space-y-8">
             <FulfillmentChoice register={register} />
 
             <fieldset className="space-y-4">
               <legend className="text-lg font-extrabold">2. Your details</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  label="Full name"
-                  autoComplete="name"
-                  error={errors.fullName?.message}
-                  {...register('fullName')}
-                />
-                <TextField
-                  label="Phone number"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="0801 234 5678"
-                  error={errors.phone?.message}
-                  {...register('phone')}
-                />
-              </div>
+              {/* No name box: the order belongs to the signed-in account */}
+              <TextField
+                label="Phone number"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="0801 234 5678"
+                hint="So the restaurant or the rider can reach you about this order"
+                error={errors.phone?.message}
+                {...register('phone')}
+              />
 
               {isDelivery ? (
                 <div className="space-y-4">
@@ -131,51 +182,11 @@ export function CheckoutPage() {
 
             <fieldset className="space-y-4">
               <legend className="text-lg font-extrabold">3. Payment</legend>
-
-              <div className="flex gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
-                <Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                <p>
-                  <strong>Demo payment.</strong> No real money is taken and no real payment gateway
-                  is connected. Please <strong>do not type a real card number</strong>. Use any test
-                  number, for example 1234 5678 9012 3456.
-                </p>
-              </div>
-
-              {/* autoComplete="off": stops the browser offering to fill in a REAL saved card */}
-              <TextField
-                label="Name on card"
-                autoComplete="off"
-                error={errors.cardName?.message}
-                {...register('cardName')}
-              />
-              <TextField
-                label="Card number"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="1234 5678 9012 3456"
-                error={errors.cardNumber?.message}
-                {...register('cardNumber')}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  label="Expiry (MM/YY)"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="12/35"
-                  maxLength={5}
-                  error={errors.expiry?.message}
-                  {...register('expiry')}
-                />
-                <TextField
-                  label="Security code (CVV)"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="123"
-                  maxLength={4}
-                  error={errors.cvv?.message}
-                  {...register('cvv')}
-                />
-              </div>
+              {cardPayment ? (
+                <PaystackNotice />
+              ) : (
+                <DemoCardFields register={register} errors={errors} />
+              )}
             </fieldset>
           </fieldset>
 
@@ -187,16 +198,97 @@ export function CheckoutPage() {
             >
               <p>{submitError}</p>
               <p className="mt-1 font-normal text-muted-foreground">
-                Your cart is safe. You can fix the problem and press Place order again.
+                Your cart is safe. You can fix the problem and try again.
               </p>
             </div>
           ) : null}
         </form>
 
         <div className="lg:sticky lg:top-24">
-          <CheckoutSummary fulfillment={fulfillment} isSubmitting={placeOrder.isPending} />
+          <CheckoutSummary
+            fulfillment={fulfillment}
+            isSubmitting={isBusy}
+            cardPayment={cardPayment}
+          />
         </div>
       </div>
     </Container>
+  );
+}
+
+/** Paystack: no card boxes here at all. The card is typed on Paystack's own secure page. */
+function PaystackNotice() {
+  return (
+    <div className="flex gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
+      <Lock className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+      <div className="space-y-1">
+        <p>
+          <strong>Pay securely with Paystack.</strong> When you press Pay, you will go to
+          Paystack&apos;s page to pay, then come straight back here. Emerald Buka never sees or
+          stores your card.
+        </p>
+        <p className="text-muted-foreground">
+          <strong>Test mode:</strong> no real money is taken. Use a Paystack test card, for example
+          4084 0840 8408 4081, any future expiry date and any 3-digit CVV. Never use a real card.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface DemoCardFieldsProps {
+  register: UseFormRegister<CheckoutFormValues>;
+  errors: FieldErrors<CheckoutFormValues>;
+}
+
+/** Demo payment (no Paystack key on the server, or mock mode): boxes that are checked, never sent */
+function DemoCardFields({ register, errors }: DemoCardFieldsProps) {
+  return (
+    <>
+      <div className="flex gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
+        <Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+        <p>
+          <strong>Demo payment.</strong> No real money is taken and no real payment gateway is
+          connected. Please <strong>do not type a real card number</strong>. Use any test number,
+          for example 1234 5678 9012 3456.
+        </p>
+      </div>
+
+      {/* autoComplete="off": stops the browser offering to fill in a REAL saved card */}
+      <TextField
+        label="Name on card"
+        autoComplete="off"
+        error={errors.cardName?.message}
+        {...register('cardName')}
+      />
+      <TextField
+        label="Card number"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="1234 5678 9012 3456"
+        error={errors.cardNumber?.message}
+        {...register('cardNumber')}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          label="Expiry (MM/YY)"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="12/35"
+          maxLength={5}
+          error={errors.expiry?.message}
+          {...register('expiry')}
+        />
+        <TextField
+          label="Security code (CVV)"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="123"
+          maxLength={4}
+          error={errors.cvv?.message}
+          {...register('cvv')}
+        />
+      </div>
+    </>
   );
 }

@@ -10,24 +10,29 @@ export interface OrderItemInput {
 
 /**
  * What the browser sends when placing an order.
- * Deliberately has NO prices and NO payment details:
+ * Deliberately has NO prices, NO name and NO payment details:
  * - prices are recalculated by the server (never trust the browser)
- * - card details are never sent or stored by this app (there is no real gateway)
+ * - the customer is the signed-in account (the server reads it from the login cookie)
+ * - card details are never sent or stored by this app
  */
 export interface OrderInput {
   fulfillment: FulfillmentType;
-  fullName: string;
   phone: string;
   /** Only for DELIVERY; null for pickup */
   address: string | null;
   deliveryNote: string;
   items: OrderItemInput[];
+  /**
+   * Identifies ONE payment. Made once per checkout visit and reused on every retry, so the
+   * server returns the same order instead of creating a second one (decision D230).
+   */
+  paymentReference: string;
 }
 
 export interface PlacedOrderItem {
-  /** Which menu meal this line was (used by "Reorder") */
+  /** Which menu meal this line was */
   mealId: string;
-  /** Which add-ons were chosen (used by "Reorder") */
+  /** Which add-ons were chosen (the demo "Reorder" uses these) */
   addOnIds: string[];
   name: string;
   quantity: number;
@@ -42,12 +47,16 @@ export interface StatusChange {
   at: string;
 }
 
-/** What comes back: the order as the server recorded it, with the REAL prices. */
+/** The order as the server recorded it, with the REAL prices. */
 export interface PlacedOrder {
+  /** As people see it, for example "EB-000123" */
   orderNumber: string;
   status: OrderStatus;
   fulfillment: FulfillmentType;
+  /** The customer's name. Empty on a customer's own orders from the real server (use the account). */
   fullName: string;
+  /** The customer's phone. Only the restaurant team receives it. */
+  phone?: string;
   address: string | null;
   items: PlacedOrderItem[];
   subtotal: number;
@@ -59,4 +68,16 @@ export interface PlacedOrder {
   placedAt: string;
   /** Every status the order has had, oldest first. The first entry is the moment it was placed. */
   statusHistory: StatusChange[];
+  /** Why the restaurant cancelled it (only on cancelled orders) */
+  cancelReason?: string | null;
 }
+
+/** What the restaurant team sends to cancel an order */
+export interface CancelOrderInput {
+  orderNumber: string;
+  reason: string;
+}
+
+/** The same limits as the server's cancel rule */
+export const CANCEL_REASON_MIN = 3;
+export const CANCEL_REASON_MAX = 200;

@@ -7,7 +7,7 @@ import axios from 'axios';
  */
 
 interface ErrorBody {
-  error?: { code?: unknown; message?: unknown };
+  error?: { code?: unknown; message?: unknown; details?: unknown };
 }
 
 function readErrorBody(error: unknown): ErrorBody['error'] {
@@ -21,6 +21,15 @@ function readErrorBody(error: unknown): ErrorBody['error'] {
 export function getApiErrorCode(error: unknown): string | null {
   const code = readErrorBody(error)?.code;
   return typeof code === 'string' ? code : null;
+}
+
+/** The first field-level explanation of a validation problem, when the server sent one */
+export function getApiErrorDetail(error: unknown): string | null {
+  const details = readErrorBody(error)?.details;
+  if (!Array.isArray(details)) return null;
+  const first: unknown = details[0];
+  if (typeof first !== 'object' || first === null || !('message' in first)) return null;
+  return typeof first.message === 'string' && first.message.length > 0 ? first.message : null;
 }
 
 /** The HTTP status, for example 404. null when the server never answered. */

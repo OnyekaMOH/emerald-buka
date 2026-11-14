@@ -8,40 +8,31 @@ import { buttonStyles } from '../components/ui/button-styles';
 import { Card } from '../components/ui/Card';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Skeleton } from '../components/ui/Skeleton';
-import { useAdminMeals } from '../features/admin/useAdminMenu';
 import { StatCard } from '../features/admin/StatCard';
+import { useDashboard } from '../features/admin/useDashboard';
 import { OrderStatusBadge } from '../features/orders/OrderStatusBadge';
-import { useAllOrders } from '../features/orders/useOrders';
-import { summarizeDashboard } from '../lib/dashboard';
 import { formatNaira } from '../lib/format';
 import { formatDateTime } from '../lib/format-date';
 import { usePageTitle } from '../lib/use-page-title';
 
 /**
  * The first screen the restaurant team sees at /admin: what needs attention, today's numbers,
- * the state of the menu, and the newest orders. It reuses the order and menu queries the other
- * admin pages already use, so the numbers update by themselves every few seconds.
+ * the state of the menu, and the newest orders. The numbers come ready-made from api/dashboard.ts
+ * (counted by the database in real mode) and update by themselves every few seconds.
  */
 export function AdminDashboardPage() {
   usePageTitle('Admin: dashboard');
-  const ordersQuery = useAllOrders();
-  const mealsQuery = useAdminMeals();
+  const query = useDashboard();
 
-  if (ordersQuery.isError || mealsQuery.isError) {
+  if (query.isError) {
     return (
       <Container className="py-12 sm:py-16">
-        <ErrorState
-          message={getErrorMessage(ordersQuery.error ?? mealsQuery.error)}
-          onRetry={() => {
-            void ordersQuery.refetch();
-            void mealsQuery.refetch();
-          }}
-        />
+        <ErrorState message={getErrorMessage(query.error)} onRetry={() => void query.refetch()} />
       </Container>
     );
   }
 
-  if (!ordersQuery.data || !mealsQuery.data) {
+  if (!query.data) {
     return (
       <Container className="py-10 sm:py-14">
         <div aria-busy="true" className="space-y-6">
@@ -61,12 +52,7 @@ export function AdminDashboardPage() {
     );
   }
 
-  // "Today" follows the moment the orders were last fetched (pure: no clock read while drawing)
-  const summary = summarizeDashboard(
-    ordersQuery.data,
-    mealsQuery.data,
-    new Date(ordersQuery.dataUpdatedAt),
-  );
+  const summary = query.data;
 
   return (
     <Container className="py-10 sm:py-14">

@@ -1,7 +1,8 @@
 import { calcDeliveryFee, calcLineTotal, calcPoints } from '@buka/shared';
-import type { CreateOrderInput, Order } from '@buka/shared';
+import type { CreateOrderInput, FulfillmentType, Order } from '@buka/shared';
 import { Prisma } from '@prisma/client';
 import { AppError } from '../lib/app-error';
+import { isCardPaymentEnabled } from '../lib/paystack';
 import { prisma } from '../lib/prisma';
 
 /*
@@ -12,8 +13,11 @@ import { prisma } from '../lib/prisma';
  * tells us a price. We look every price up in the database and calculate the totals ourselves,
  * using the shared rules, so nobody can change what they pay by editing the request.
  *
- * B5 only PLACES and READS orders. Changing the status, cancelling and awarding loyalty points
- * come in B6.
+ * Two ways to pay lead here (B8d part 2):
+ *   - demo payment: POST /orders with a DEMO- reference (only while Paystack is NOT set up)
+ *   - Paystack:     payments.service.ts prices the cart with priceOrder(), and once Paystack confirms
+ *                   the money arrived it saves the order with saveOrder()
+ * Both end in the SAME saveOrder(), so an order looks the same however it was paid.
  */
 
 /** An order above this subtotal (in naira) is refused. It also keeps the sums far from the database's integer limit. */
@@ -39,13 +43,32 @@ export type OrderWithRelations = Prisma.OrderGetPayload<{ include: typeof orderI
 type MealWithAddOns = Prisma.MealGetPayload<{ include: { addOns: true } }>;
 
 /** One order line after the server has checked it and priced it */
-interface PricedLine {
+export interface PricedLine {
   mealId: string;
   mealName: string;
   unitPrice: number;
   quantity: number;
   note: string | null;
   addOns: { id: string; name: string; price: number }[];
+}
+
+/** The order details without any payment reference (what POST /payments/paystack/start receives) */
+export type OrderDetails = Omit<CreateOrderInput, 'paymentReference'>;
+
+/** Who to contact and where it goes, already cleaned (a pickup order keeps no address) */
+export interface OrderContact {
+  fulfillment: FulfillmentType;
+  contactPhone: string;
+  deliveryAddress: string | null;
+  landmark: string | null;
+  note: string | null;
+}
+
+/** Every line priced by the server, with the totals */
+export interface PricedOrder {
+  lines: PricedLine[];
+  subtotal: number;
+  deliveryFee: number;
 }
 
 export interface PlacedOrderResult {
@@ -113,6 +136,15 @@ function findByPaymentReference(userId: string, paymentReference: string) {
   });
 }
 
+/** The customer's order that was paid with this reference, or null (used by the Paystack confirm step) */
+export async function findOrderByPaymentReference(
+  userId: string,
+  paymentReference: string,
+): Promise<Order | null> {
+  const order = await findByPaymentReference(userId, paymentReference);
+  return order ? toOrder(order) : null;
+}
+
 /**
  * Checks one requested line against the CURRENT menu and prices it.
  * - a meal that does not exist, or is hidden, is "not on the menu" (the same answer for both,
@@ -165,24 +197,12 @@ function priceLine(
 }
 
 /**
- * Places an order for the signed-in customer.
- *
- * Double-click protection: the demo payment reference identifies ONE payment. If this customer
- * sends the same reference again (a double click, a retry after a slow connection), they get
- * their first order back, never a second one. The database enforces it too (a unique rule on
- * customer + reference), so even two requests at the very same instant create one order.
+ * Checks every requested line against TODAY's menu and prices the whole order with the SHARED rules.
+ * The browser never sends a price. Used by the demo order AND by the Paystack start step.
  */
-export async function placeOrder(
-  userId: string,
-  input: CreateOrderInput,
-): Promise<PlacedOrderResult> {
-  if (!DEMO_REFERENCE_PATTERN.test(input.paymentReference)) {
-    throw badRequest('paymentReference', 'This payment reference is not valid.');
-  }
-
-  const earlier = await findByPaymentReference(userId, input.paymentReference);
-  if (earlier) return { order: toOrder(earlier), created: false };
-
+export async function priceOrder(
+  input: OrderDetails,
+): Promise<{ contact: OrderContact; priced: PricedOrder }> {
   // Load every requested meal (with its extras) in ONE query
   const mealIds = [...new Set(input.items.map((item) => item.mealId))];
   const meals = await prisma.meal.findMany({
@@ -191,7 +211,6 @@ export async function placeOrder(
   });
   const mealById = new Map(meals.map((meal) => [meal.id, meal]));
 
-  // Price every line with the SHARED rules. The browser never sends a price.
   const lines: PricedLine[] = [];
   let subtotal = 0;
   for (const [index, item] of input.items.entries()) {
@@ -208,30 +227,55 @@ export async function placeOrder(
   }
 
   const isDelivery = input.fulfillment === 'DELIVERY';
-  const deliveryFee = calcDeliveryFee(input.fulfillment);
+  return {
+    contact: {
+      fulfillment: input.fulfillment,
+      contactPhone: input.contactPhone,
+      // Pickup orders keep no address, whatever the browser sent
+      deliveryAddress: isDelivery ? emptyToNull(input.deliveryAddress) : null,
+      landmark: isDelivery ? emptyToNull(input.landmark) : null,
+      note: emptyToNull(input.note),
+    },
+    priced: { lines, subtotal, deliveryFee: calcDeliveryFee(input.fulfillment) },
+  };
+}
 
+/**
+ * Saves a PAID order. Called only after the payment is settled: at once for the demo payment, and
+ * after Paystack has confirmed the money for a card payment.
+ *
+ * Double-click protection: one payment reference = one order. If the same reference arrives again
+ * (a double click, a retry, the Paystack return page opened twice), the first order comes back and
+ * no second one is made. The database enforces it too (a unique rule on customer + reference), so
+ * even two requests at the very same instant create one order.
+ */
+export async function saveOrder(
+  userId: string,
+  contact: OrderContact,
+  priced: PricedOrder,
+  paymentReference: string,
+): Promise<PlacedOrderResult> {
   try {
     // One create with nested rows: the order, its lines, its extras and its first status event are
     // saved together or not at all.
     const created = await prisma.order.create({
       data: {
         userId, // from the login cookie, NEVER from the request
-        fulfillment: input.fulfillment,
-        subtotal,
-        deliveryFee,
-        total: subtotal + deliveryFee,
-        contactPhone: input.contactPhone,
-        // Pickup orders keep no address, whatever the browser sent
-        deliveryAddress: isDelivery ? emptyToNull(input.deliveryAddress) : null,
-        landmark: isDelivery ? emptyToNull(input.landmark) : null,
-        note: emptyToNull(input.note),
-        paymentStatus: 'PAID', // demo payment: there is no real gateway
-        paymentReference: input.paymentReference,
+        fulfillment: contact.fulfillment,
+        subtotal: priced.subtotal,
+        deliveryFee: priced.deliveryFee,
+        total: priced.subtotal + priced.deliveryFee,
+        contactPhone: contact.contactPhone,
+        deliveryAddress: contact.deliveryAddress,
+        landmark: contact.landmark,
+        note: contact.note,
+        paymentStatus: 'PAID', // saveOrder is only ever called once the payment is settled
+        paymentReference,
         // The points this order WILL earn, fixed now (food only, delivery fee excluded).
-        // They are added to the customer's balance at COMPLETED (B6), never here.
-        pointsEarned: calcPoints(subtotal),
+        // They are added to the customer's balance at COMPLETED, never here.
+        pointsEarned: calcPoints(priced.subtotal),
         items: {
-          create: lines.map((line) => ({
+          create: priced.lines.map((line) => ({
             mealId: line.mealId,
             mealName: line.mealName,
             unitPrice: line.unitPrice,
@@ -254,11 +298,39 @@ export async function placeOrder(
   } catch (error) {
     // Two identical requests at the same instant: the database let only one in. Return that one.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      const winner = await findByPaymentReference(userId, input.paymentReference);
+      const winner = await findByPaymentReference(userId, paymentReference);
       if (winner) return { order: toOrder(winner), created: false };
     }
     throw error;
   }
+}
+
+/**
+ * The DEMO payment: places an order straight away with a DEMO- reference.
+ * When Paystack is set up this door is CLOSED, otherwise anyone could skip paying by sending a
+ * made-up DEMO- reference to this address.
+ */
+export async function placeOrder(
+  userId: string,
+  input: CreateOrderInput,
+): Promise<PlacedOrderResult> {
+  if (isCardPaymentEnabled()) {
+    throw new AppError(
+      409,
+      'CARD_PAYMENT_REQUIRED',
+      'Please pay by card. Refresh the checkout page and try again.',
+    );
+  }
+  if (!DEMO_REFERENCE_PATTERN.test(input.paymentReference)) {
+    throw badRequest('paymentReference', 'This payment reference is not valid.');
+  }
+
+  const earlier = await findByPaymentReference(userId, input.paymentReference);
+  if (earlier) return { order: toOrder(earlier), created: false };
+
+  const { paymentReference, ...details } = input;
+  const { contact, priced } = await priceOrder(details);
+  return saveOrder(userId, contact, priced, paymentReference);
 }
 
 /** The customer's own orders, newest first, one page at a time */

@@ -44,6 +44,7 @@ function refreshMenu(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ['admin', 'meal'] }),
     queryClient.invalidateQueries({ queryKey: ['meals'] }),
     queryClient.invalidateQueries({ queryKey: ['meal'] }),
+    queryClient.invalidateQueries({ queryKey: ['orders', 'dashboard'] }), // its menu numbers
   ]);
 }
 

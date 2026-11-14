@@ -9,6 +9,7 @@ import { buttonStyles } from '../components/ui/button-styles';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Skeleton } from '../components/ui/Skeleton';
+import { useAuth } from '../features/auth/useAuth';
 import { useOrder } from '../features/orders/useOrder';
 import { formatNaira } from '../lib/format';
 import { statusLabel } from '../lib/status-label';
@@ -19,6 +20,7 @@ export function OrderConfirmationPage() {
   const { orderNumber } = useParams();
   const query = useOrder(orderNumber);
   const order = query.data;
+  const { user } = useAuth();
 
   // Put the order number in the browser tab, and restore the old title when leaving the page
   useEffect(() => {
@@ -66,7 +68,9 @@ export function OrderConfirmationPage() {
     );
   }
 
-  const firstName = order.fullName.split(' ')[0] ?? order.fullName;
+  // The server keeps no name on an order: greet the signed-in account
+  const fullName = (order.fullName || user?.fullName || '').trim();
+  const firstName = fullName.split(/\s+/)[0] ?? '';
   const isDelivery = order.fulfillment === 'DELIVERY';
 
   return (
@@ -77,7 +81,7 @@ export function OrderConfirmationPage() {
             <Check className="size-7" aria-hidden="true" />
           </div>
           <h1 className="text-3xl font-extrabold sm:text-4xl">
-            Thank you, {firstName}! Your order is in.
+            {firstName ? `Thank you, ${firstName}!` : 'Thank you!'} Your order is in.
           </h1>
           <p className="text-muted-foreground">
             We will update its status as it moves along. Keep your order number handy.
