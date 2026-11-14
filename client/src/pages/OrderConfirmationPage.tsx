@@ -153,7 +153,8 @@ export function OrderConfirmationPage() {
             </div>
           </dl>
 
-          <p className="rounded-xl bg-accent p-3 text-sm text-accent-foreground">
+          {/* A quiet note: the order number and the total lead on this page */}
+          <p className="rounded-xl bg-accent/15 p-3 text-sm">
             You will earn <strong>{order.pointsToEarn}</strong> loyalty{' '}
             {order.pointsToEarn === 1 ? 'point' : 'points'} when this order is completed.
           </p>

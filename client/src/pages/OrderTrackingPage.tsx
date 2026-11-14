@@ -98,8 +98,9 @@ export function OrderTrackingPage() {
           </p>
         ) : null}
 
+        {/* Amber, not red: the cancellation above is the bad news; this is what happens next */}
         {order.refundDue ? (
-          <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+          <p className="rounded-xl border border-accent/50 bg-accent/15 p-4 text-sm">
             <span className="font-semibold">Refund due: </span>
             {formatNaira(order.total)} was paid by card for this order. The restaurant will send it
             back to the card that paid.
@@ -168,7 +169,8 @@ export function OrderTrackingPage() {
             </div>
           </dl>
 
-          <p className="rounded-xl bg-accent p-3 text-sm text-accent-foreground">
+          {/* A quiet note: the status and the total lead on this page */}
+          <p className="rounded-xl bg-accent/15 p-3 text-sm">
             {order.status === 'CANCELLED' ? (
               'This order was cancelled, so no loyalty points are earned.'
             ) : order.status === 'COMPLETED' ? (
