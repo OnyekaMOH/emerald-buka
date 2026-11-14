@@ -19,7 +19,9 @@ export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
 
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0 flex-1 space-y-1">
+      {/* basis-full: on phones the details take the whole row and the buttons sit underneath.
+          From the `sm` width up they share one row again. */}
+      <div className="min-w-0 flex-1 basis-full space-y-1 sm:basis-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-display text-lg font-extrabold">{order.orderNumber}</p>
           <OrderStatusBadge status={order.status} />
@@ -28,6 +30,8 @@ export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
               +{order.pointsToEarn} {order.pointsToEarn === 1 ? 'point' : 'points'} earned
             </Badge>
           ) : null}
+          {/* Cancelled after a card payment: the customer is owed their money back */}
+          {order.refundDue ? <Badge tone="accent">Refund due</Badge> : null}
         </div>
         <p className="text-sm text-muted-foreground">
           {formatDateTime(order.placedAt)} ·{' '}
@@ -43,7 +47,7 @@ export function OrderSummaryCard({ order }: { order: PlacedOrder }) {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-1">
         <Button variant="secondary" size="sm" loading={reorder.isPending} onClick={reorder.reorder}>
           <Repeat className="size-4" aria-hidden="true" />
           Reorder

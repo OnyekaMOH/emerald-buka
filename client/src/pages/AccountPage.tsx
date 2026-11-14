@@ -21,9 +21,13 @@ export function AccountPage() {
         <header className="space-y-1">
           <h1 className="text-3xl font-extrabold">My account</h1>
           {user ? (
-            <p className="break-words text-muted-foreground">
-              {user.fullName} · {user.email}
-            </p>
+            <div className="break-words text-muted-foreground">
+              <p>
+                {user.fullName} · {user.email}
+              </p>
+              {/* The number the checkout fills in for you (you can change it per order there) */}
+              <p className="text-sm">Phone: {user.phone}</p>
+            </div>
           ) : null}
         </header>
 
