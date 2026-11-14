@@ -27,46 +27,61 @@ function isFutureExpiry(value: string): boolean {
   return year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
 }
 
-export const checkoutSchema = z
-  .object({
-    fulfillment: z.enum(FULFILLMENT_TYPES),
+/** The fields of the checkout form. Their rules are added by makeCheckoutSchema below. */
+const checkoutFieldsSchema = z.object({
+  fulfillment: z.enum(FULFILLMENT_TYPES),
 
-    fullName: z.string().trim().min(2, 'Enter your full name').max(80, 'That name is too long'),
-    phone: z
-      .string()
-      .trim()
-      .refine(isValidPhone, 'Enter a valid Nigerian phone number, for example 0801 234 5678'),
+  phone: z
+    .string()
+    .trim()
+    .refine(isValidPhone, 'Enter a valid Nigerian phone number, for example 0801 234 5678'),
 
-    // Required only for rider delivery (see the refine below)
-    address: z.string().trim().max(200, 'Please keep the address under 200 characters'),
-    deliveryNote: z.string().trim().max(200, 'Please keep this under 200 characters'),
+  // Required only for rider delivery (see makeCheckoutSchema)
+  address: z.string().trim().max(200, 'Please keep the address under 200 characters'),
+  deliveryNote: z.string().trim().max(200, 'Please keep this under 200 characters'),
 
-    // DEMO payment fields: checked for shape, never sent anywhere, never stored
-    cardName: z
-      .string()
-      .trim()
-      .min(2, 'Enter the name on the card')
-      .max(80, 'That name is too long'),
-    cardNumber: z.string().trim().refine(isValidCardNumber, 'Enter the card number (digits only)'),
-    expiry: z
-      .string()
-      .trim()
-      .refine(isFutureExpiry, 'Use MM/YY with a month that is not in the past'),
-    cvv: z
-      .string()
-      .trim()
-      .regex(/^\d{3,4}$/, 'Enter the 3 or 4 digit security code'),
-  })
-  .refine((data) => data.fulfillment === 'PICKUP' || data.address.length >= 8, {
-    message: 'Enter the address the rider should deliver to',
-    path: ['address'],
+  // DEMO payment fields: only checked in demo mode, never sent anywhere, never stored.
+  // With Paystack they are not shown at all: the card is typed on Paystack's own page.
+  cardName: z.string().trim(),
+  cardNumber: z.string().trim(),
+  expiry: z.string().trim(),
+  cvv: z.string().trim(),
+});
+
+/**
+ * Builds the form rules. withDemoCard = true checks the four demo card boxes;
+ * false (Paystack) skips them, because the card is never typed into this app.
+ */
+export function makeCheckoutSchema(withDemoCard: boolean) {
+  return checkoutFieldsSchema.superRefine((data, ctx) => {
+    const problem = (path: keyof CheckoutFormValues, message: string) => {
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    };
+
+    if (data.fulfillment === 'DELIVERY' && data.address.length < 8) {
+      problem('address', 'Enter the address the rider should deliver to');
+    }
+    if (!withDemoCard) return;
+
+    if (data.cardName.length < 2) problem('cardName', 'Enter the name on the card');
+    else if (data.cardName.length > 80) problem('cardName', 'That name is too long');
+    if (!isValidCardNumber(data.cardNumber)) {
+      problem('cardNumber', 'Enter the card number (digits only)');
+    }
+    if (!isFutureExpiry(data.expiry)) {
+      problem('expiry', 'Use MM/YY with a month that is not in the past');
+    }
+    if (!/^\d{3,4}$/.test(data.cvv)) problem('cvv', 'Enter the 3 or 4 digit security code');
   });
+}
 
-export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
+/** The demo-payment rules (kept under the old name for anything that still imports it) */
+export const checkoutSchema = makeCheckoutSchema(true);
+
+export type CheckoutFormValues = z.infer<typeof checkoutFieldsSchema>;
 
 export const checkoutDefaults: CheckoutFormValues = {
   fulfillment: 'PICKUP',
-  fullName: '',
   phone: '',
   address: '',
   deliveryNote: '',

@@ -101,7 +101,8 @@ export function AdminOrdersPage() {
                         <OrderStatusBadge status={order.status} />
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {order.fullName} · {formatDateTime(order.placedAt)}
+                        {order.fullName}
+                        {order.phone ? ` · ${order.phone}` : ''} · {formatDateTime(order.placedAt)}
                       </p>
                     </div>
                     <p className="font-semibold text-primary">{formatNaira(order.total)}</p>
@@ -114,6 +115,11 @@ export function AdminOrdersPage() {
                         ? `Rider delivery to ${order.address}`
                         : 'Pickup'}
                     </p>
+                    {order.status === 'CANCELLED' && order.cancelReason ? (
+                      <p className="break-words text-muted-foreground">
+                        Cancelled: {order.cancelReason}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="border-t pt-4">

@@ -2,7 +2,8 @@ import type { PlacedOrder } from '../api/order-types';
 
 /** One line of points history: points added when an order was completed */
 export interface LoyaltyEntry {
-  orderNumber: string;
+  /** The order that earned the points. null for a manual adjustment by the restaurant. */
+  orderNumber: string | null;
   points: number;
   /** ISO date text: when the order was completed */
   at: string;

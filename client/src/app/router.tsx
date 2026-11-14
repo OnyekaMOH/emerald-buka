@@ -19,6 +19,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { OrderConfirmationPage } from '../pages/OrderConfirmationPage';
 import { OrdersPage } from '../pages/OrdersPage';
 import { OrderTrackingPage } from '../pages/OrderTrackingPage';
+import { PaystackReturnPage } from '../pages/PaystackReturnPage';
 import { RegisterPage } from '../pages/RegisterPage';
 
 export function AppRouter() {
@@ -40,6 +41,8 @@ export function AppRouter() {
             {/* Signed-in people only (customers and admins). Others are sent to /login. */}
             <Route element={<RequireAuth />}>
               <Route path="checkout" element={<CheckoutPage />} />
+              {/* Paystack sends the customer back here; the server then confirms the payment */}
+              <Route path="checkout/paystack-return" element={<PaystackReturnPage />} />
               <Route path="order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
               <Route path="account" element={<AccountPage />} />
               <Route path="orders" element={<OrdersPage />} />

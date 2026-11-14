@@ -15,7 +15,7 @@ export interface DashboardSummary {
   salesToday: number;
   totalMeals: number;
   /** Meals that are on the menu but marked sold out */
-  soldOutMeals: AdminMeal[];
+  soldOutMeals: { id: string; name: string; slug: string }[];
   hiddenCount: number;
   /** The five newest orders */
   recentOrders: PlacedOrder[];
@@ -32,7 +32,7 @@ function isSameLocalDay(a: Date, b: Date): boolean {
 /**
  * Turns the orders and the menu into the numbers the dashboard shows.
  * A plain function (no screen, no network), so it is easy to read and easy to test later.
- * The real server will do this counting in the database and send only the totals.
+ * MOCK MODE ONLY: the real server does this counting in the database (see api/dashboard.ts).
  *
  * `now` is passed in (instead of read inside) so the same inputs always give the same answer.
  */
@@ -73,7 +73,9 @@ export function summarizeDashboard(
     ordersToday,
     salesToday,
     totalMeals: meals.length,
-    soldOutMeals: meals.filter((meal) => !meal.isAvailable && !meal.isHidden),
+    soldOutMeals: meals
+      .filter((meal) => !meal.isAvailable && !meal.isHidden)
+      .map((meal) => ({ id: meal.id, name: meal.name, slug: meal.slug })),
     hiddenCount: meals.filter((meal) => meal.isHidden).length,
     recentOrders,
   };

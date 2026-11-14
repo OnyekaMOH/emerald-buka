@@ -40,6 +40,19 @@ const envSchema = z
         isKnownTimeZone,
         'RESTAURANT_TIMEZONE is not a valid time zone name, for example Africa/Lagos',
       ),
+    // Paystack TEST secret key. Empty or missing = card payment is off and the demo payment is used.
+    // Only test keys are accepted for now: a live key would take real money (that is Phase 7).
+    PAYSTACK_SECRET_KEY: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+      z
+        .string()
+        .trim()
+        .regex(
+          /^sk_test_[A-Za-z0-9]+$/,
+          'PAYSTACK_SECRET_KEY must be a Paystack TEST secret key (sk_test_...)',
+        )
+        .optional(),
+    ),
   })
   // Two safety nets: a production server must never run with insecure cookies or a placeholder secret.
   .refine((e) => e.NODE_ENV !== 'production' || e.COOKIE_SECURE, {

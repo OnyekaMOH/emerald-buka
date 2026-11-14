@@ -4,20 +4,30 @@ import {
   calcLineTotal,
   calcPoints,
   getNextStatuses,
+  orderSchema,
 } from '@buka/shared';
 import type { OrderStatus } from '@buka/shared';
+import { z } from 'zod';
 import { mockCurrentUser } from '../mocks/auth';
 import { MOCK_DELAY_MS, MOCK_FORCE_ERROR } from '../mocks/config';
 import { getVisibleMockMeals } from '../mocks/menu-store';
 import { findMockOrder, loadMockOrders, saveMockOrder, updateMockOrder } from '../mocks/orders';
 import type { StoredOrder } from '../mocks/orders';
+import { USE_REAL_API } from './api-mode';
 import type { AuthUser } from './auth-types';
+import { readData } from './envelope';
+import { getApiErrorDetail, getErrorMessage, getHttpStatus } from './errors';
+import { http } from './http';
 import { mockDelay } from './mock-delay';
-import type { OrderInput, PlacedOrder, PlacedOrderItem } from './order-types';
+import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from './order-types';
+import type { CancelOrderInput, OrderInput, PlacedOrder, PlacedOrderItem } from './order-types';
+import { ORDER_NUMBER_PATTERN, adminOrderSchema, toPlacedOrder as fromServer } from './order-wire';
 
 /** Same limit as the real server's order-item rule (the cart itself stops at 20) */
 const SERVER_MAX_QUANTITY = 50;
-const ORDER_NUMBER_PATTERN = /^EB-\d{6}$/;
+
+/** The server sends at most 50 orders per page. The lists show the newest 50. */
+const LIST_PAGE_SIZE = 50;
 
 /** A new order starts at the FIRST status in the shared list (RECEIVED). */
 const INITIAL_STATUS: OrderStatus = ORDER_STATUSES[0];
@@ -38,7 +48,62 @@ export class OrderNotFoundError extends Error {
   }
 }
 
-// ---------- Who is asking, and what may they do ----------
+// ---------- Real server helpers ----------
+// In real mode the SERVER knows who is asking (the login cookie), checks ownership and the ADMIN
+// role, and calculates every price. The functions below only send the request and translate the answer.
+
+/** Turns the server's refusals into the two errors the screens already understand */
+function toOrderError(error: unknown): unknown {
+  switch (getHttpStatus(error)) {
+    case 400: // a detail the server did not accept: show its explanation when it gave one
+      return new OrderRejectedError(
+        getApiErrorDetail(error) ?? 'Please check the details and try again.',
+      );
+    case 401:
+      return new OrderRejectedError('Please log in to continue.');
+    case 403:
+      return new OrderRejectedError('You do not have permission to do that.');
+    case 404: // "not yours" and "does not exist" are the same answer on purpose
+      return new OrderNotFoundError();
+    case 409: // sold out, or a status change that is no longer allowed: the server's message says which
+      return new OrderRejectedError(getErrorMessage(error));
+    default:
+      return error;
+  }
+}
+
+/** Refuses anything that does not look like an order number BEFORE it is put into a request address */
+function safeOrderNumber(orderNumber: string): string {
+  if (!ORDER_NUMBER_PATTERN.test(orderNumber)) throw new OrderNotFoundError();
+  return orderNumber;
+}
+
+/**
+ * The order details exactly as the server's strict rule allows them, with no price and no reference.
+ * Shared by POST /orders (demo payment) and POST /payments/paystack/start (see api/payments.ts).
+ */
+export function toOrderDetailsBody(input: Omit<OrderInput, 'paymentReference'>) {
+  const isDelivery = input.fulfillment === 'DELIVERY';
+  return {
+    fulfillment: input.fulfillment,
+    items: input.items.map((item) => ({
+      mealId: item.mealId,
+      quantity: item.quantity,
+      addOnIds: item.addOnIds,
+      ...(item.note ? { note: item.note } : {}),
+    })),
+    contactPhone: input.phone,
+    ...(isDelivery && input.address ? { deliveryAddress: input.address } : {}),
+    ...(isDelivery && input.deliveryNote ? { note: input.deliveryNote } : {}),
+  };
+}
+
+/** The body for POST /orders: the details plus the DEMO- payment reference */
+function toOrderBody(input: OrderInput) {
+  return { ...toOrderDetailsBody(input), paymentReference: input.paymentReference };
+}
+
+// ---------- Mock: who is asking, and what may they do ----------
 // On the real server this comes from the login cookie. The mock reads its stand-in session.
 
 async function requireUser(): Promise<AuthUser> {
@@ -79,6 +144,7 @@ function toPlacedOrder(order: StoredOrder): PlacedOrder {
     pointsToEarn: order.pointsToEarn,
     placedAt: order.placedAt,
     statusHistory: order.statusHistory,
+    cancelReason: order.cancelReason ?? null,
   };
 }
 
@@ -96,10 +162,11 @@ function createOrderNumber(): string {
 }
 
 /** Saves the new status and adds it to the order's history */
-function applyStatus(order: StoredOrder, status: OrderStatus): PlacedOrder {
+function applyStatus(order: StoredOrder, status: OrderStatus, cancelReason?: string): PlacedOrder {
   const updated: StoredOrder = {
     ...order,
     status,
+    ...(cancelReason !== undefined ? { cancelReason } : {}),
     statusHistory: [...order.statusHistory, { status, at: new Date().toISOString() }],
   };
   updateMockOrder(updated);
@@ -114,6 +181,17 @@ function applyStatus(order: StoredOrder, status: OrderStatus): PlacedOrder {
  * recalculates everything from its own menu data using the shared rules.
  */
 export async function placeOrder(input: OrderInput): Promise<PlacedOrder> {
+  if (USE_REAL_API) {
+    try {
+      // 201 = a new order. 200 = this payment reference was used before: the server returns the
+      // FIRST order, so a double click or a retry can never create a second one.
+      const response = await http.post<unknown>('/orders', toOrderBody(input));
+      return fromServer(readData(orderSchema, response.data));
+    } catch (error) {
+      throw toOrderError(error);
+    }
+  }
+
   await mockDelay(MOCK_DELAY_MS * 2);
   if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
   const user = await requireUser();
@@ -180,7 +258,7 @@ export async function placeOrder(input: OrderInput): Promise<PlacedOrder> {
     orderNumber: createOrderNumber(),
     status: INITIAL_STATUS,
     fulfillment: input.fulfillment,
-    fullName: input.fullName,
+    fullName: user.fullName, // the signed-in account, like the real server
     address: input.fulfillment === 'DELIVERY' ? input.address : null,
     items,
     subtotal,
@@ -193,46 +271,76 @@ export async function placeOrder(input: OrderInput): Promise<PlacedOrder> {
 
   saveMockOrder(order);
   return toPlacedOrder(order);
-
-  // REAL API LATER (integration step): replace the body above with
-  //   const response = await http.post('/orders', input);
-  //   return response.data.data;
-  // and send the "Idempotency-Key" header so a double click can never create two orders.
 }
 
 /** One order by its number, for example "EB-123456". Customers see only their own. */
-export async function getOrder(orderNumber: string): Promise<PlacedOrder> {
+export async function getOrder(
+  orderNumber: string,
+  options: { asAdmin?: boolean } = {},
+): Promise<PlacedOrder> {
+  if (USE_REAL_API) {
+    const number = safeOrderNumber(orderNumber);
+    try {
+      // The restaurant team reads ANY order through the admin address (the server checks the role).
+      // Customers read only their own: someone else's order answers 404, like one that does not exist.
+      if (options.asAdmin) {
+        const response = await http.get<unknown>(`/admin/orders/${number}`);
+        return fromServer(readData(adminOrderSchema, response.data));
+      }
+      const response = await http.get<unknown>(`/orders/${number}`);
+      return fromServer(readData(orderSchema, response.data));
+    } catch (error) {
+      throw toOrderError(error);
+    }
+  }
+
   await mockDelay(MOCK_DELAY_MS / 2);
   if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
   const user = await requireUser();
   return toPlacedOrder(findVisibleOrder(orderNumber, user));
-
-  // REAL API LATER: GET /orders/:orderNumber (the server runs the same ownership check)
 }
 
 /** The signed-in customer's own orders, newest first */
 export async function getMyOrders(): Promise<PlacedOrder[]> {
+  if (USE_REAL_API) {
+    try {
+      const response = await http.get<unknown>('/orders', {
+        params: { page: 1, pageSize: LIST_PAGE_SIZE },
+      });
+      return readData(z.array(orderSchema), response.data).map(fromServer);
+    } catch (error) {
+      throw toOrderError(error);
+    }
+  }
+
   await mockDelay(MOCK_DELAY_MS / 2);
   if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
   const user = await requireUser();
   return newestFirst(loadMockOrders().filter((order) => order.ownerId === user.id)).map(
     toPlacedOrder,
   );
-
-  // REAL API LATER: GET /orders/mine
 }
 
 // ---------- Admin (restaurant team) ----------
 
 /** Every customer's orders, newest first. Admins only. */
 export async function getAllOrders(): Promise<PlacedOrder[]> {
+  if (USE_REAL_API) {
+    try {
+      const response = await http.get<unknown>('/admin/orders', {
+        params: { page: 1, pageSize: LIST_PAGE_SIZE },
+      });
+      return readData(z.array(adminOrderSchema), response.data).map(fromServer);
+    } catch (error) {
+      throw toOrderError(error);
+    }
+  }
+
   await mockDelay(MOCK_DELAY_MS / 2);
   if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
   const user = await requireUser();
   requireAdmin(user);
   return newestFirst(loadMockOrders()).map(toPlacedOrder);
-
-  // REAL API LATER: GET /admin/orders (role ADMIN required, checked on the server)
 }
 
 /**
@@ -244,6 +352,20 @@ export async function advanceOrderStatus(input: {
   orderNumber: string;
   status: OrderStatus;
 }): Promise<PlacedOrder> {
+  if (USE_REAL_API) {
+    const number = safeOrderNumber(input.orderNumber);
+    try {
+      // The server applies the same shared rule (getNextStatuses) again, inside one transaction,
+      // and credits the loyalty points exactly once when the order becomes COMPLETED.
+      const response = await http.patch<unknown>(`/admin/orders/${number}/status`, {
+        status: input.status,
+      });
+      return fromServer(readData(adminOrderSchema, response.data));
+    } catch (error) {
+      throw toOrderError(error);
+    }
+  }
+
   await mockDelay(MOCK_DELAY_MS);
   if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
   const user = await requireUser();
@@ -260,22 +382,37 @@ export async function advanceOrderStatus(input: {
     throw new OrderRejectedError('That status change is not allowed for this order right now.');
   }
   return applyStatus(order, input.status);
-
-  // REAL API LATER: PATCH /admin/orders/:orderNumber/status  with { status }
 }
 
-/** Cancels an order. Admins only, and only while it is still RECEIVED (the shared rule decides). */
-export async function cancelOrder(orderNumber: string): Promise<PlacedOrder> {
+/**
+ * Cancels an order, with the reason the customer will see. Admins only, and only while the order
+ * is still RECEIVED (the shared rule decides).
+ */
+export async function cancelOrder(input: CancelOrderInput): Promise<PlacedOrder> {
+  const reason = input.reason.trim();
+  // Checked here first so the message is friendly; the server checks the same limits again
+  if (reason.length < CANCEL_REASON_MIN || reason.length > CANCEL_REASON_MAX) {
+    throw new OrderRejectedError('Give a short reason for cancelling (3 to 200 characters).');
+  }
+
+  if (USE_REAL_API) {
+    const number = safeOrderNumber(input.orderNumber);
+    try {
+      const response = await http.post<unknown>(`/admin/orders/${number}/cancel`, { reason });
+      return fromServer(readData(adminOrderSchema, response.data));
+    } catch (error) {
+      throw toOrderError(error);
+    }
+  }
+
   await mockDelay(MOCK_DELAY_MS);
   if (MOCK_FORCE_ERROR) throw new Error('Mock failure');
   const user = await requireUser();
   requireAdmin(user);
 
-  const order = findVisibleOrder(orderNumber, user);
+  const order = findVisibleOrder(input.orderNumber, user);
   if (!getNextStatuses(order.fulfillment, order.status).includes('CANCELLED')) {
     throw new OrderRejectedError('An order can only be cancelled while it is still Received.');
   }
-  return applyStatus(order, 'CANCELLED');
-
-  // REAL API LATER: POST /admin/orders/:orderNumber/cancel
+  return applyStatus(order, 'CANCELLED', reason);
 }

@@ -84,6 +84,7 @@ function parseOrder(value: unknown): StoredOrder | null {
     pointsToEarn,
     placedAt,
     statusHistory,
+    cancelReason,
   } = value;
 
   if (typeof ownerId !== 'string' || ownerId === '') return null;
@@ -136,6 +137,8 @@ function parseOrder(value: unknown): StoredOrder | null {
     pointsToEarn,
     placedAt,
     statusHistory: parsedHistory,
+    // Optional: only cancelled orders have a reason (kept short, like the server's limit)
+    ...(typeof cancelReason === 'string' ? { cancelReason: cancelReason.slice(0, 200) } : {}),
   };
 }
 

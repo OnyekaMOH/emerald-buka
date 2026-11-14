@@ -16,15 +16,23 @@ export function PointsActivity({ entries }: { entries: LoyaltyEntry[] }) {
   return (
     <ul className="divide-y rounded-2xl border bg-card">
       {entries.map((entry) => (
-        <li key={entry.orderNumber} className="flex items-center justify-between gap-3 p-4 text-sm">
+        <li
+          key={`${entry.orderNumber ?? 'adjustment'}-${entry.at}`}
+          className="flex items-center justify-between gap-3 p-4 text-sm"
+        >
           <div className="min-w-0">
-            <Link to={`/orders/${entry.orderNumber}`} className="font-semibold hover:underline">
-              {entry.orderNumber}
-            </Link>
+            {entry.orderNumber ? (
+              <Link to={`/orders/${entry.orderNumber}`} className="font-semibold hover:underline">
+                {entry.orderNumber}
+              </Link>
+            ) : (
+              <p className="font-semibold">Adjustment by the restaurant</p>
+            )}
             <p className="text-muted-foreground">{formatDateTime(entry.at)}</p>
           </div>
           <Badge tone="accent">
-            +{entry.points} {entry.points === 1 ? 'point' : 'points'}
+            {entry.points > 0 ? '+' : ''}
+            {entry.points} {Math.abs(entry.points) === 1 ? 'point' : 'points'}
           </Badge>
         </li>
       ))}
