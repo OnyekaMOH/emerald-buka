@@ -86,7 +86,12 @@ async function callPaystack(
 
 const initializeAnswerSchema = z.object({
   status: z.literal(true),
-  data: z.object({ authorization_url: z.string().url(), reference: z.string() }),
+  data: z.object({
+    authorization_url: z.string().url(),
+    // Identifies THIS payment to Paystack's pop-up form. Not a key: it cannot change the amount.
+    access_code: z.string().min(1).max(200),
+    reference: z.string(),
+  }),
 });
 
 export interface InitializeInput {
@@ -100,7 +105,16 @@ export interface InitializeInput {
   metadata: unknown;
 }
 
-export async function initializeTransaction(input: InitializeInput): Promise<string> {
+export interface InitializedTransaction {
+  /** Paystack's own payment page for this payment (used when the pop-up cannot open) */
+  authorizationUrl: string;
+  /** Lets Paystack's pop-up form continue this payment inside our checkout page */
+  accessCode: string;
+}
+
+export async function initializeTransaction(
+  input: InitializeInput,
+): Promise<InitializedTransaction> {
   const { httpStatus, body } = await callPaystack('/transaction/initialize', 'POST', {
     email: input.email,
     amount: input.amountKobo,
@@ -116,7 +130,10 @@ export async function initializeTransaction(input: InitializeInput): Promise<str
     console.error(`Paystack initialize refused (${httpStatus}): ${paystackMessage(body)}`);
     throw providerDown();
   }
-  return parsed.data.data.authorization_url;
+  return {
+    authorizationUrl: parsed.data.data.authorization_url,
+    accessCode: parsed.data.data.access_code,
+  };
 }
 
 // ---------- 2. Verify ----------

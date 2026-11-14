@@ -7,7 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { useCart } from '../features/cart/cart-context';
 import { getLineKey } from '../features/cart/cart-types';
 import { CartLineItem } from '../features/cart/CartLineItem';
-import { CartSummary } from '../features/cart/CartSummary';
+import { CartCheckoutBar, CartSummary } from '../features/cart/CartSummary';
 
 export function CartPage() {
   const { lines, itemCount, clearCart } = useCart();
@@ -39,7 +39,8 @@ export function CartPage() {
   }
 
   return (
-    <Container className="space-y-8 py-8 sm:py-10">
+    // pb-28: on phones and tablets the checkout bar is fixed to the bottom, so the page ends above it
+    <Container className="space-y-8 pb-28 pt-8 sm:pt-10 lg:pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-3xl font-extrabold sm:text-4xl">Your cart</h1>
@@ -104,6 +105,8 @@ export function CartPage() {
           ← Keep browsing the menu
         </Link>
       </p>
+
+      <CartCheckoutBar />
     </Container>
   );
 }

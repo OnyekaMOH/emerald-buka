@@ -35,7 +35,12 @@ export async function getPaymentProvider(): Promise<PaymentProvider> {
   return readData(configSchema, response.data).cardPayments ? 'paystack' : 'demo';
 }
 
-const startAnswerSchema = z.object({ reference: z.string(), authorizationUrl: z.string() });
+const startAnswerSchema = z.object({
+  reference: z.string(),
+  authorizationUrl: z.string(),
+  accessCode: z.string().min(1),
+});
+export type StartedPayment = z.infer<typeof startAnswerSchema>;
 
 /** Only ever leave our site for a Paystack page over HTTPS */
 function isPaystackAddress(address: string): boolean {
@@ -51,12 +56,15 @@ function isPaystackAddress(address: string): boolean {
 }
 
 /**
- * STEP 1: the server prices the cart and asks Paystack for a payment page.
- * No order exists yet. The answer is the address of the Paystack page to send the customer to.
+ * STEP 1: the server prices the cart and asks Paystack to set up the payment.
+ * No order exists yet. The answer holds three things, all made on the server:
+ *   reference        = our name for this payment (EBP-...), used to confirm it afterwards
+ *   accessCode       = lets Paystack's pop-up form continue this payment on our page
+ *   authorizationUrl = Paystack's own page for it, used only if the pop-up cannot open
  */
 export async function startCardPayment(
   details: Omit<OrderInput, 'paymentReference'>,
-): Promise<{ reference: string; authorizationUrl: string }> {
+): Promise<StartedPayment> {
   const response = await http.post('/payments/paystack/start', toOrderDetailsBody(details), {
     timeout: PAYMENT_TIMEOUT_MS,
   });

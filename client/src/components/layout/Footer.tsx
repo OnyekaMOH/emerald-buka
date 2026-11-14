@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useAuth } from '../../features/auth/useAuth';
 import { SITE } from '../../lib/constants';
 import { Container } from './Container';
 import { Logo } from './Logo';
@@ -8,6 +9,9 @@ const footerLink =
   'inline-flex rounded-md py-1.5 underline-offset-4 transition-colors hover:text-foreground hover:underline';
 
 export function Footer() {
+  // Someone who is already signed in gets a link to their account, not to the login page
+  const { user } = useAuth();
+
   return (
     <footer className="border-t bg-muted/40">
       <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr]">
@@ -35,9 +39,15 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link className={footerLink} to="/login">
-                Log in
-              </Link>
+              {user ? (
+                <Link className={footerLink} to="/account">
+                  My account
+                </Link>
+              ) : (
+                <Link className={footerLink} to="/login">
+                  Log in
+                </Link>
+              )}
             </li>
           </ul>
         </nav>

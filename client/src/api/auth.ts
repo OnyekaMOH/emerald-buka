@@ -15,7 +15,13 @@ import { http } from './http';
 /** Checks the server's answer and renames "name" to the "fullName" the screens already use */
 function toAuthUser(body: unknown): AuthUser {
   const user = readData(userSchema, body);
-  return { id: user.id, fullName: user.name, email: user.email, role: user.role };
+  return {
+    id: user.id,
+    fullName: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+  };
 }
 
 /** Turns the server's known account problems into messages written for the person */
