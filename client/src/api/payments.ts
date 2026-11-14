@@ -1,6 +1,5 @@
 import { orderSchema } from '@buka/shared';
 import { z } from 'zod';
-import { USE_REAL_API } from './api-mode';
 import { readData } from './envelope';
 import { http } from './http';
 import type { OrderInput, PlacedOrder } from './order-types';
@@ -11,7 +10,7 @@ import { toOrderDetailsBody } from './orders';
  * The ONLY place the app talks about payments (D45).
  *   demo     = the old demo card boxes, then POST /orders with a DEMO- reference
  *   paystack = the customer is sent to Paystack's own page to pay; we never see the card
- * The SERVER decides which one is on (it has the Paystack key or not). Mock mode is always demo.
+ * The SERVER decides which one is on (it has the Paystack key or not).
  */
 
 export type PaymentProvider = 'demo' | 'paystack';
@@ -20,13 +19,18 @@ export type PaymentProvider = 'demo' | 'paystack';
 export const CARD_REFERENCE_PATTERN =
   /^EBP-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/**
+ * Where Paystack's payment page lives. Used ONLY to open a connection early (see CheckoutPage):
+ * the real page address always comes from our server and is checked by isPaystackAddress below.
+ */
+export const PAYSTACK_CHECKOUT_ORIGIN = 'https://checkout.paystack.com';
+
 /** These two calls wait for Paystack too, so they get more time than the usual 10 seconds */
 const PAYMENT_TIMEOUT_MS = 25_000;
 
 const configSchema = z.object({ cardPayments: z.boolean() });
 
 export async function getPaymentProvider(): Promise<PaymentProvider> {
-  if (!USE_REAL_API) return 'demo';
   const response = await http.get('/payments/config');
   return readData(configSchema, response.data).cardPayments ? 'paystack' : 'demo';
 }

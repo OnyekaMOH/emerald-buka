@@ -23,7 +23,7 @@ import { FeaturedMeals } from '../features/menu/FeaturedMeals';
 import { MenuBoard } from '../features/menu/MenuBoard';
 import { LOYALTY_NAIRA_PER_POINT, RIDER_DELIVERY_FEE_NGN, SITE } from '../lib/constants';
 import { formatNaira } from '../lib/format';
-import { HERO_IMAGE } from '../mocks/images';
+import { HERO_IMAGE } from '../lib/site-images';
 
 const STEPS = [
   {
@@ -116,13 +116,13 @@ export function HomePage() {
             </ul>
           </div>
 
-          {/* Set HERO_IMAGE in client/src/mocks/images.ts to show your own photo here instead */}
+          {/* Set HERO_IMAGE in client/src/lib/site-images.ts to show your own photo here instead */}
           {HERO_IMAGE ? (
             <div className="aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-lift">
               <ImagePlaceholder
                 src={HERO_IMAGE}
                 alt={`${SITE.name} signature meal`}
-                fixHint="client/src/mocks/images.ts (HERO_IMAGE)"
+                fixHint="client/src/lib/site-images.ts (HERO_IMAGE)"
                 className="rounded-none"
               />
             </div>

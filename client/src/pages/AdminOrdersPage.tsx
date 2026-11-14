@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { getErrorMessage } from '../api/errors';
 import { Container } from '../components/layout/Container';
 import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 import { buttonStyles } from '../components/ui/button-styles';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -52,6 +53,8 @@ export function AdminOrdersPage() {
   const orders = showFinished
     ? query.data
     : query.data.filter((order) => !isFinalStatus(order.status));
+  // Cancelled orders are hidden by default, so money owed to a customer must not hide with them
+  const refundsDue = query.data.filter((order) => order.refundDue).length;
 
   return (
     <Container className="py-10 sm:py-14">
@@ -63,6 +66,23 @@ export function AdminOrdersPage() {
             New orders appear here by themselves. Move each order along as the kitchen works on it.
           </p>
         </header>
+
+        {refundsDue > 0 && !showFinished ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm"
+          >
+            <p>
+              <span className="font-semibold">
+                {refundsDue === 1 ? '1 refund is due.' : `${refundsDue} refunds are due.`}
+              </span>{' '}
+              A cancelled order was paid by card.
+            </p>
+            <Button size="sm" variant="secondary" onClick={() => setShowFinished(true)}>
+              Show cancelled orders
+            </Button>
+          </div>
+        ) : null}
 
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -118,6 +138,12 @@ export function AdminOrdersPage() {
                     {order.status === 'CANCELLED' && order.cancelReason ? (
                       <p className="break-words text-muted-foreground">
                         Cancelled: {order.cancelReason}
+                      </p>
+                    ) : null}
+                    {order.refundDue ? (
+                      <p className="font-semibold text-destructive">
+                        Refund due: {formatNaira(order.total)} was paid by card. Refund it in the
+                        Paystack dashboard.
                       </p>
                     ) : null}
                   </div>

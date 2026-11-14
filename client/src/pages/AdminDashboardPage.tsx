@@ -18,7 +18,7 @@ import { usePageTitle } from '../lib/use-page-title';
 /**
  * The first screen the restaurant team sees at /admin: what needs attention, today's numbers,
  * the state of the menu, and the newest orders. The numbers come ready-made from api/dashboard.ts
- * (counted by the database in real mode) and update by themselves every few seconds.
+ * (counted by the database) and update by themselves every few seconds.
  */
 export function AdminDashboardPage() {
   usePageTitle('Admin: dashboard');

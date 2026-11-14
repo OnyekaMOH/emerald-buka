@@ -24,6 +24,9 @@ export function formatOrderNumber(orderNumber: number): string {
 /** Order numbers come from the address bar, so they are untrusted: accept only this shape */
 export const ORDER_NUMBER_PATTERN = /^EB-\d{6,9}$/;
 
+/** Card payments carry a reference our server made ("EBP-..."). Demo payments ("DEMO-...") took no money. */
+const CARD_REFERENCE_PREFIX = 'EBP-';
+
 export function toPlacedOrder(order: Order | AdminOrder): PlacedOrder {
   const customer = 'customer' in order ? order.customer : null;
 
@@ -56,5 +59,7 @@ export function toPlacedOrder(order: Order | AdminOrder): PlacedOrder {
     placedAt: order.placedAt,
     statusHistory: order.events.map((event) => ({ status: event.toStatus, at: event.createdAt })),
     cancelReason: order.cancelReason,
+    refundDue:
+      order.status === 'CANCELLED' && order.paymentReference.startsWith(CARD_REFERENCE_PREFIX),
   };
 }

@@ -34,7 +34,7 @@ export function MealCard({ meal, categoryName }: MealCardProps) {
           !meal.isAvailable && 'opacity-60 grayscale',
         )}
       >
-        <MealImage src={meal.imageUrl} alt={meal.name} fixHint={mealPhotoHint(meal.slug)} />
+        <MealImage src={meal.imageUrl} alt={meal.name} fixHint={mealPhotoHint()} />
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">

@@ -32,7 +32,7 @@ export interface OrderInput {
 export interface PlacedOrderItem {
   /** Which menu meal this line was */
   mealId: string;
-  /** Which add-ons were chosen (the demo "Reorder" uses these) */
+  /** Which add-ons were chosen */
   addOnIds: string[];
   name: string;
   quantity: number;
@@ -70,6 +70,11 @@ export interface PlacedOrder {
   statusHistory: StatusChange[];
   /** Why the restaurant cancelled it (only on cancelled orders) */
   cancelReason?: string | null;
+  /**
+   * True when the order was paid by card (Paystack) and then cancelled: the restaurant owes the
+   * customer that money back. The refund itself is made by hand in the Paystack dashboard.
+   */
+  refundDue: boolean;
 }
 
 /** What the restaurant team sends to cancel an order */

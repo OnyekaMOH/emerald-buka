@@ -88,7 +88,7 @@ export function MealDetailPage() {
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="aspect-[4/3] overflow-hidden rounded-2xl border bg-muted shadow-soft">
-            <MealImage src={meal.imageUrl} alt={meal.name} fixHint={mealPhotoHint(meal.slug)} />
+            <MealImage src={meal.imageUrl} alt={meal.name} fixHint={mealPhotoHint()} />
           </div>
         </div>
 

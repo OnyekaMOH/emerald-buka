@@ -6,7 +6,6 @@ import {
   getAdminMeal,
   getAdminMeals,
   removeMealAddOn,
-  resetMenu,
   setMealSwitches,
   updateMeal,
   updateMealAddOn,
@@ -86,7 +85,7 @@ export function useUpdateAddOn() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: { mealId: string; addOnId: string; fields: AddOnFields }) =>
-      updateMealAddOn(input.mealId, input.addOnId, input.fields),
+      updateMealAddOn(input.addOnId, input.fields),
     onSuccess: () => refreshMenu(queryClient),
   });
 }
@@ -94,16 +93,7 @@ export function useUpdateAddOn() {
 export function useRemoveAddOn() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { mealId: string; addOnId: string }) =>
-      removeMealAddOn(input.mealId, input.addOnId),
-    onSuccess: () => refreshMenu(queryClient),
-  });
-}
-
-export function useResetMenu() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => resetMenu(),
+    mutationFn: (input: { mealId: string; addOnId: string }) => removeMealAddOn(input.addOnId),
     onSuccess: () => refreshMenu(queryClient),
   });
 }

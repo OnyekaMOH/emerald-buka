@@ -1,11 +1,7 @@
 import { z } from 'zod';
-import { summarizeDashboard } from '../lib/dashboard';
 import type { DashboardSummary } from '../lib/dashboard';
-import { getAdminMeals } from './admin-menu';
-import { USE_REAL_API } from './api-mode';
 import { readData } from './envelope';
 import { http } from './http';
-import { getAllOrders } from './orders';
 import { adminOrderSchema, toPlacedOrder } from './order-wire';
 
 const count = z.number().int().min(0);
@@ -31,18 +27,12 @@ const dashboardSchema = z.object({
 
 /**
  * The numbers on the admin dashboard.
- * Real mode: the DATABASE counts and adds them up (so they stay right past 50 orders, and the
- * browser receives a few totals instead of every customer's orders). "Today" is the restaurant's
- * day (RESTAURANT_TIMEZONE on the server), not the day on this device.
- * Mock mode: worked out here from the demo orders and the demo menu.
+ * The DATABASE counts and adds them up (so they stay right past 50 orders, and the browser
+ * receives a few totals instead of every customer's orders). "Today" is the restaurant's day
+ * (RESTAURANT_TIMEZONE on the server), not the day on this device.
  */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
-  if (USE_REAL_API) {
-    const response = await http.get<unknown>('/admin/dashboard');
-    const summary = readData(dashboardSchema, response.data);
-    return { ...summary, recentOrders: summary.recentOrders.map(toPlacedOrder) };
-  }
-
-  const [orders, meals] = await Promise.all([getAllOrders(), getAdminMeals()]);
-  return summarizeDashboard(orders, meals, new Date());
+  const response = await http.get<unknown>('/admin/dashboard');
+  const summary = readData(dashboardSchema, response.data);
+  return { ...summary, recentOrders: summary.recentOrders.map(toPlacedOrder) };
 }

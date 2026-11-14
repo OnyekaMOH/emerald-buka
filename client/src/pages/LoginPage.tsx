@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation } from 'react-router';
-import { getDemoAccounts } from '../api/auth';
 import { AuthError } from '../api/auth-errors';
 import { getErrorMessage } from '../api/errors';
 import { Button } from '../components/ui/Button';
@@ -22,12 +21,10 @@ export function LoginPage() {
   const { status } = useAuth();
   const signIn = useLogin();
   const [showPassword, setShowPassword] = useState(false);
-  const demoAccounts = getDemoAccounts();
 
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -114,39 +111,6 @@ export function LoginPage() {
           Log in
         </Button>
       </form>
-
-      {demoAccounts.length > 0 ? (
-        <div className="space-y-3 border-t pt-4">
-          <p className="text-sm font-semibold">
-            Demo accounts{' '}
-            <span className="font-normal text-muted-foreground">(for the presentation only)</span>
-          </p>
-          <ul className="space-y-2">
-            {demoAccounts.map((account) => (
-              <li
-                key={account.email}
-                className="flex items-center justify-between gap-3 rounded-xl bg-muted p-3 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold">{account.role === 'ADMIN' ? 'Admin' : 'Customer'}</p>
-                  <p className="truncate text-muted-foreground">{account.email}</p>
-                  <p className="text-muted-foreground">Password: {account.password}</p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    signIn.reset();
-                    reset({ email: account.email, password: account.password });
-                  }}
-                >
-                  Fill in
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </AuthShell>
   );
 }
