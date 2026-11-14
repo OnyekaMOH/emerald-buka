@@ -6,6 +6,7 @@ import { MealImage } from '../menu/MealImage';
 import { useCart } from './cart-context';
 import { MAX_LINE_QUANTITY, getLineKey, getLineTotal } from './cart-types';
 import type { CartLine } from './cart-types';
+import { mealPhotoHint } from '../../lib/meal-image';
 
 export function CartLineItem({ line }: { line: CartLine }) {
   const { setQuantity, removeLine } = useCart();
@@ -14,11 +15,7 @@ export function CartLineItem({ line }: { line: CartLine }) {
   return (
     <article className="flex gap-4 rounded-2xl border bg-card p-4">
       <div className="size-20 shrink-0 overflow-hidden rounded-xl border bg-muted sm:size-24">
-        <MealImage
-          src={line.imageUrl}
-          alt={line.name}
-          fixHint={`mocks/images.ts: add MEAL_IMAGES['${line.slug}']`}
-        />
+        <MealImage src={line.imageUrl} alt={line.name} fixHint={mealPhotoHint(line.slug)} />
       </div>
 
       <div className="min-w-0 flex-1 space-y-3">

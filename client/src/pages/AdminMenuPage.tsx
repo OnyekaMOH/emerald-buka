@@ -14,6 +14,7 @@ import { Switch } from '../components/ui/Switch';
 import { adminErrorText } from '../features/admin/admin-errors';
 import { inputClass } from '../features/admin/form-styles';
 import { MealThumb } from '../features/admin/MealThumb';
+import { USE_REAL_API } from '../api/api-mode';
 import { useAdminMeals, useResetMenu, useSetMealSwitches } from '../features/admin/useAdminMenu';
 import { useCategories } from '../features/menu/useMenu';
 import { cn } from '../lib/cn';
@@ -273,51 +274,56 @@ export function AdminMenuPage() {
 
         {content}
 
-        <section
-          aria-labelledby="demo-data-heading"
-          className="space-y-3 rounded-2xl border border-dashed p-5"
-        >
-          <h2 id="demo-data-heading" className="text-base font-bold">
-            Demo data
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Changes made here are saved in this browser only (a stand-in for the database). Reset
-            puts back the sample meals from <code>shared/src/placeholder-menu.ts</code>. Use it
-            after editing that file.
-          </p>
-          {confirmingReset ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-semibold">Reset the menu? Your changes here will be lost.</span>
-              <Button
-                size="sm"
-                variant="secondary"
-                loading={reset.isPending}
-                onClick={() =>
-                  reset.mutate(undefined, { onSettled: () => setConfirmingReset(false) })
-                }
-              >
-                Yes, reset
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setConfirmingReset(false)}>
-                Cancel
-              </Button>
-            </div>
-          ) : (
-            <Button size="sm" variant="secondary" onClick={() => setConfirmingReset(true)}>
-              Reset to sample menu
-            </Button>
-          )}
-          {reset.isError ? (
-            <p role="alert" className="text-sm font-medium text-destructive">
-              {adminErrorText(reset.error)}
+        {/* The sample-menu reset only exists in demo mode: the real menu lives in the database */}
+        {USE_REAL_API ? null : (
+          <section
+            aria-labelledby="demo-data-heading"
+            className="space-y-3 rounded-2xl border border-dashed p-5"
+          >
+            <h2 id="demo-data-heading" className="text-base font-bold">
+              Demo data
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Changes made here are saved in this browser only (a stand-in for the database). Reset
+              puts back the sample meals from <code>shared/src/placeholder-menu.ts</code>. Use it
+              after editing that file.
             </p>
-          ) : null}
-          {reset.isSuccess ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              The sample menu is back.
-            </p>
-          ) : null}
-        </section>
+            {confirmingReset ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold">
+                  Reset the menu? Your changes here will be lost.
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={reset.isPending}
+                  onClick={() =>
+                    reset.mutate(undefined, { onSettled: () => setConfirmingReset(false) })
+                  }
+                >
+                  Yes, reset
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setConfirmingReset(false)}>
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button size="sm" variant="secondary" onClick={() => setConfirmingReset(true)}>
+                Reset to sample menu
+              </Button>
+            )}
+            {reset.isError ? (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {adminErrorText(reset.error)}
+              </p>
+            ) : null}
+            {reset.isSuccess ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                The sample menu is back.
+              </p>
+            ) : null}
+          </section>
+        )}
       </div>
     </Container>
   );
