@@ -40,7 +40,7 @@ const checkoutFieldsSchema = z.object({
   address: z.string().trim().max(200, 'Please keep the address under 200 characters'),
   deliveryNote: z.string().trim().max(200, 'Please keep this under 200 characters'),
 
-  // DEMO payment fields: only checked in demo mode, never sent anywhere, never stored.
+  // DEMO payment fields: only checked when the server has no Paystack key, never sent anywhere, never stored.
   // With Paystack they are not shown at all: the card is typed on Paystack's own page.
   cardName: z.string().trim(),
   cardNumber: z.string().trim(),

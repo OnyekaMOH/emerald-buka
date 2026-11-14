@@ -30,7 +30,7 @@ const envSchema = z
       .default('false')
       .transform((v) => v === 'true'),
     RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
-    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     // The restaurant's own clock: "sales today" on the dashboard means today HERE, not in the server's zone
     RESTAURANT_TIMEZONE: z

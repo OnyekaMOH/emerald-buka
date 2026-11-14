@@ -1,5 +1,3 @@
-import { USE_REAL_API } from '../api/api-mode';
-
 /**
  * The one rule for "no photo yet" (decision D236).
  * The database seed stores a stand-in path such as /images/meals/PLACEHOLDER-jollof-rice.jpg for
@@ -11,8 +9,6 @@ export function toDisplayImageUrl(imageUrl: string): string {
 }
 
 /** Shown to developers only (npm run dev), under a missing photo: where to add it */
-export function mealPhotoHint(slug: string): string {
-  return USE_REAL_API
-    ? 'Add a photo: Admin, Menu, Edit this meal, Photo'
-    : `mocks/images.ts: add MEAL_IMAGES['${slug}']`;
+export function mealPhotoHint(): string {
+  return 'Add a photo: Admin, Menu, Edit this meal, Photo';
 }

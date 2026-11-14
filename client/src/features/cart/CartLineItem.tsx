@@ -15,7 +15,7 @@ export function CartLineItem({ line }: { line: CartLine }) {
   return (
     <article className="flex gap-4 rounded-2xl border bg-card p-4">
       <div className="size-20 shrink-0 overflow-hidden rounded-xl border bg-muted sm:size-24">
-        <MealImage src={line.imageUrl} alt={line.name} fixHint={mealPhotoHint(line.slug)} />
+        <MealImage src={line.imageUrl} alt={line.name} fixHint={mealPhotoHint()} />
       </div>
 
       <div className="min-w-0 flex-1 space-y-3">

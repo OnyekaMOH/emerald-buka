@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Bounded non-empty string. Real IDs are UUIDs; mock IDs are readable slugs.
+// Bounded non-empty string. IDs are UUIDs made by the database.
 export const idSchema = z.string().min(1).max(64);
 
 // Query strings arrive as text ("true"/"false", "20"), so we convert them.

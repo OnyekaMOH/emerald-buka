@@ -98,6 +98,14 @@ export function OrderTrackingPage() {
           </p>
         ) : null}
 
+        {order.refundDue ? (
+          <p className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+            <span className="font-semibold">Refund due: </span>
+            {formatNaira(order.total)} was paid by card for this order. The restaurant will send it
+            back to the card that paid.
+          </p>
+        ) : null}
+
         {/* Screen readers hear a short message whenever the status changes */}
         <p role="status" className="sr-only">
           Order status: {statusLabel(order.status)}. {statusDescription(order.status)}

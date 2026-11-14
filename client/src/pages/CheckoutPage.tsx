@@ -2,12 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Info, Lock, ShoppingBag } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { preconnect } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Link } from 'react-router';
 import { getApiErrorDetail, getErrorMessage } from '../api/errors';
 import { OrderRejectedError } from '../api/orders';
-import { getPaymentProvider } from '../api/payments';
+import { PAYSTACK_CHECKOUT_ORIGIN, getPaymentProvider } from '../api/payments';
 import type { PaymentProvider } from '../api/payments';
 import { Container } from '../components/layout/Container';
 import { buttonStyles } from '../components/ui/button-styles';
@@ -85,6 +86,9 @@ export function CheckoutPage() {
 function CheckoutForm({ provider }: { provider: PaymentProvider }) {
   const { lines } = useCart();
   const cardPayment = provider === 'paystack';
+  // Open the connection to Paystack while the customer is still typing, so its page starts loading
+  // sooner after "Pay". This sends no data about the customer or the order: it is only a handshake.
+  if (cardPayment) preconnect(PAYSTACK_CHECKOUT_ORIGIN);
   const placeOrder = usePlaceOrder(); // demo payment: places the order at once
   const startPayment = useStartCardPayment(); // Paystack: goes to Paystack's page first
 
@@ -241,7 +245,7 @@ interface DemoCardFieldsProps {
   errors: FieldErrors<CheckoutFormValues>;
 }
 
-/** Demo payment (no Paystack key on the server, or mock mode): boxes that are checked, never sent */
+/** Demo payment (no Paystack key on the server): boxes that are checked, never sent */
 function DemoCardFields({ register, errors }: DemoCardFieldsProps) {
   return (
     <>

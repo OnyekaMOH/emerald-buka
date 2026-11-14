@@ -23,11 +23,3 @@ export interface RegisterInput {
   phone: string;
   password: string;
 }
-
-/** Mock only: ready-made accounts so you can demo the customer and admin screens. */
-export interface DemoAccount {
-  fullName: string;
-  email: string;
-  password: string;
-  role: UserRole;
-}

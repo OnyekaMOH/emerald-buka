@@ -1,15 +1,14 @@
-import { USE_REAL_API } from '../../api/api-mode';
 import { MAX_CART_LINES, MAX_LINE_QUANTITY, MAX_NOTE_LENGTH } from './cart-types';
 import type { CartAddOn, CartLine } from './cart-types';
 
 export const CART_STORAGE_KEY = 'emerald-buka-cart';
 
 /**
- * A saved cart holds meal ids. Demo ids ("jollof-rice") do not exist on the real server, and the
- * server's ids do not exist in the demo menu, so each mode has its own version number (D231).
- * A cart saved under the other number is discarded once, quietly, instead of failing at checkout.
+ * A saved cart holds meal ids. Version 1 carts were saved by the old in-browser demo, whose ids
+ * ("jollof-rice") do not exist in the database, so they are discarded once, quietly (D231).
+ * Raise this number whenever the saved shape changes.
  */
-const STORAGE_VERSION = USE_REAL_API ? 2 : 1;
+const STORAGE_VERSION = 2;
 
 /*
  * localStorage can be edited by the user (or by a bug), so everything read back is UNTRUSTED.
