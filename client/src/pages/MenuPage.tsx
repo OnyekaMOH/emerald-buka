@@ -124,18 +124,21 @@ export function MenuPage() {
     <Container className="space-y-5 py-6 sm:space-y-8 sm:py-10">
       <header className="space-y-1 sm:space-y-2">
         <h1 className="text-3xl font-extrabold sm:text-4xl">Our menu</h1>
-        {/* REPLACE: remove this line when the real menu is entered */}
         <p className="text-sm text-muted-foreground sm:text-base">
-          These are placeholder meals. The restaurant&apos;s real menu replaces them before launch.
+          Add a meal straight to your cart, or open it to choose extras.
         </p>
       </header>
 
       {categories ? (
-        <CategoryTabs
-          categories={categories}
-          activeSlug={selectedCategory?.slug}
-          onSelect={(slug) => updateFilters({ category: slug })}
-        />
+        // Stays under the top bar while the meals scroll, so switching category never needs a
+        // scroll back to the top. The negative margins let its background reach the screen edges.
+        <div className="sticky top-16 z-30 -mx-4 bg-background/95 px-4 py-2 supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur-lg sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <CategoryTabs
+            categories={categories}
+            activeSlug={selectedCategory?.slug}
+            onSelect={(slug) => updateFilters({ category: slug })}
+          />
+        </div>
       ) : categoriesQuery.isError ? (
         <p className="text-sm text-muted-foreground">Categories could not be loaded.</p>
       ) : (

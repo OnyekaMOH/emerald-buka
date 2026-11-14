@@ -1,10 +1,11 @@
-import { ArrowUpRight, Flame, Leaf } from 'lucide-react';
+import { Flame, Leaf } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Meal } from '@buka/shared';
 import { Badge } from '../../components/ui/Badge';
 import { cn } from '../../lib/cn';
 import { formatNaira } from '../../lib/format';
 import { MealImage } from './MealImage';
+import { QuickAddButton } from './QuickAddButton';
 import { mealPhotoHint } from '../../lib/meal-image';
 
 interface MealCardProps {
@@ -89,12 +90,8 @@ export function MealCard({ meal, categoryName }: MealCardProps) {
           <p className="font-display text-xl font-extrabold tabular-nums text-primary">
             {formatNaira(meal.price)}
           </p>
-          <span
-            aria-hidden="true"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
-          >
-            <ArrowUpRight className="size-4" />
-          </span>
+          {/* Sold-out meals cannot be added: the "Sold out" badge above already says why */}
+          {meal.isAvailable ? <QuickAddButton meal={meal} /> : null}
         </div>
       </div>
     </article>
