@@ -28,30 +28,12 @@
       Runs before the page paints, so there is never a flash of the wrong theme.
       Keep it in step with client/src/features/theme (same storage key, same colours).
     -->
-    <script>
-      (function () {
-        var theme = 'system';
-        try {
-          var saved = localStorage.getItem('emerald-buka-theme');
-          if (saved === 'light' || saved === 'dark') theme = saved;
-        } catch (e) {
-          /* storage blocked (private mode, strict settings): follow the device */
-        }
-        var dark = theme === 'dark';
-        if (theme === 'system') {
-          try {
-            dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          } catch (e) {
-            dark = false; /* very old browser: light */
-          }
-        }
-        var root = document.documentElement;
-        root.classList.add(dark ? 'dark' : 'light');
-        root.style.colorScheme = dark ? 'dark' : 'light';
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', dark ? '#0a120e' : '#f6f9f6');
-      })();
-    </script>
+    <!--
+      Runs before the page paints, so there is never a flash of the wrong theme.
+      Keep it in step with client/src/features/theme (same storage key, same colours).
+      It is a separate file on purpose: the server's security policy blocks inline scripts.
+    -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

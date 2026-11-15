@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -18,7 +21,22 @@ export function createApp() {
   // Check the "trust proxy" note in the Express docs when deploying (Phase 7).
   if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
-  app.use(helmet()); // sets safe default security headers
+  // Safe default security headers, plus the one exception the checkout needs: Paystack's payment
+  // form opens inside a frame served by Paystack. Without this line the browser blocks it.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          'frame-src': ["'self'", 'https://checkout.paystack.com'],
+          // The payment form and our styles inject small style blocks, so inline styles are allowed.
+          'style-src': ["'self'", "'unsafe-inline'"],
+          'img-src': ["'self'", 'data:'],
+          'connect-src': ["'self'"],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: env.CLIENT_ORIGIN, // ONE allowed origin, never "*"
@@ -34,6 +52,18 @@ export function createApp() {
   if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
   app.use('/api/v1', apiRouter);
+
+  // In production the same server also serves the website (built into client/dist), so the
+  // browser talks to one address. Files such as images and scripts are served as they are; any
+  // other page address (for example /menu/jollof-rice) gets the app's start page, which then shows it.
+  const clientBuild = fileURLToPath(new URL('../../client/dist', import.meta.url));
+  if (env.NODE_ENV === 'production' && fs.existsSync(clientBuild)) {
+    app.use(express.static(clientBuild, { index: false, maxAge: '1h' }));
+    app.get(/^(?!\/api\/).*/, (req, res, next) => {
+      if (path.extname(req.path)) return next(); // a missing file, not a page
+      res.sendFile(path.join(clientBuild, 'index.html'));
+    });
+  }
 
   // Anything not matched above is a 404 in our standard envelope.
   app.use((_req, _res, next) => next(new AppError(404, 'NOT_FOUND', 'Route not found')));
