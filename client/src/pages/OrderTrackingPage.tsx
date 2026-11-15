@@ -123,6 +123,12 @@ export function OrderTrackingPage() {
                 <p className="font-semibold">Rider delivery to</p>
                 {/* The address is customer-typed text; React shows it as plain text, never as HTML */}
                 <p className="break-words text-muted-foreground">{order.address}</p>
+                {order.deliveryNote ? (
+                  <p className="mt-1 break-words text-muted-foreground">
+                    <span className="font-semibold text-foreground">For the rider:</span>{' '}
+                    {order.deliveryNote}
+                  </p>
+                ) : null}
               </>
             ) : (
               <>

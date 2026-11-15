@@ -14,9 +14,23 @@ import { AdminStatusControls } from '../features/orders/AdminStatusControls';
 import { OrderStatusBadge } from '../features/orders/OrderStatusBadge';
 import { useAllOrders } from '../features/orders/useOrders';
 import { formatNaira } from '../lib/format';
-import { formatDateTime } from '../lib/format-date';
+import { formatDateTime, formatTimeAgo } from '../lib/format-date';
 import { isFinalStatus } from '../lib/order-status';
+import { toTelHref } from '../lib/phone';
+import { useNow } from '../lib/use-now';
 import { usePageTitle } from '../lib/use-page-title';
+
+/** The phone to call about an order: a tap-to-call link when it is a plain number, text otherwise */
+function OrderPhone({ phone }: { phone: string }) {
+  const href = toTelHref(phone);
+  return href ? (
+    <a href={href} className="font-semibold text-primary hover:underline">
+      {phone}
+    </a>
+  ) : (
+    <span>{phone}</span>
+  );
+}
 
 /**
  * The restaurant team's order screen (the first piece of the Step 9 dashboard).
@@ -26,6 +40,7 @@ export function AdminOrdersPage() {
   usePageTitle('Admin: orders');
   const query = useAllOrders();
   const [showFinished, setShowFinished] = useState(false);
+  const now = useNow(); // keeps "12 min ago" moving while the page stays open
 
   if (query.isError) {
     return (
@@ -121,20 +136,54 @@ export function AdminOrdersPage() {
                         <OrderStatusBadge status={order.status} />
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {order.fullName}
-                        {order.phone ? ` · ${order.phone}` : ''} · {formatDateTime(order.placedAt)}
+                        {order.fullName} · <OrderPhone phone={order.contactPhone} />
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatDateTime(order.placedAt)}
+                        {/* How long it has been waiting: only useful while the order is still open */}
+                        {!isFinalStatus(order.status) && formatTimeAgo(order.placedAt, now) ? (
+                          <span className="font-semibold text-foreground">
+                            {' '}
+                            · {formatTimeAgo(order.placedAt, now)}
+                          </span>
+                        ) : null}
                       </p>
                     </div>
                     <p className="font-semibold text-primary">{formatNaira(order.total)}</p>
                   </div>
 
-                  <div className="space-y-1 text-sm">
-                    <p>{order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}</p>
+                  <div className="space-y-3 text-sm">
+                    {/* Everything the kitchen needs, without opening the order: each meal on its
+                        own line, with its extras and the customer's note. All of it is text typed
+                        by customers or the restaurant; React shows it as plain text, never as HTML. */}
+                    <ul className="space-y-2">
+                      {order.items.map((item, index) => (
+                        // An order's lines never change after it is placed, so the position is a safe key
+                        <li key={`${item.name}-${index}`}>
+                          <p className="font-semibold">
+                            {item.quantity} × {item.name}
+                          </p>
+                          {item.addOnNames.length > 0 ? (
+                            <p className="text-muted-foreground">+ {item.addOnNames.join(', ')}</p>
+                          ) : null}
+                          {item.note ? (
+                            <p className="break-words rounded-lg bg-accent/15 px-2.5 py-1.5">
+                              <span className="font-semibold">Note:</span> {item.note}
+                            </p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
                     <p className="break-words text-muted-foreground">
                       {order.fulfillment === 'DELIVERY'
                         ? `Rider delivery to ${order.address}`
                         : 'Pickup'}
                     </p>
+                    {order.deliveryNote ? (
+                      <p className="break-words rounded-lg bg-accent/15 px-2.5 py-1.5">
+                        <span className="font-semibold">For the rider:</span> {order.deliveryNote}
+                      </p>
+                    ) : null}
                     {order.status === 'CANCELLED' && order.cancelReason ? (
                       <p className="break-words text-muted-foreground">
                         Cancelled: {order.cancelReason}

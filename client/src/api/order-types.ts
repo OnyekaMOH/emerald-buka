@@ -55,8 +55,12 @@ export interface PlacedOrder {
   fulfillment: FulfillmentType;
   /** The customer's name. Empty on a customer's own orders from the real server (use the account). */
   fullName: string;
-  /** The customer's phone. Only the restaurant team receives it. */
+  /** The phone on the customer's ACCOUNT. Only the restaurant team receives it. */
   phone?: string;
+  /** The phone the customer gave for THIS order at checkout: the one to call about it */
+  contactPhone: string;
+  /** Landmark or instructions for the rider, typed by the customer (delivery orders only) */
+  deliveryNote: string | null;
   address: string | null;
   items: PlacedOrderItem[];
   subtotal: number;

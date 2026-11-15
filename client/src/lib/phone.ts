@@ -9,3 +9,13 @@ export function normalizePhone(value: string): string {
 export function isValidNigerianPhone(value: string): boolean {
   return NG_PHONE.test(normalizePhone(value));
 }
+
+/**
+ * A "tap to call" address for a phone number, or null when the text is not a plain phone number.
+ * The number was typed by a customer, so it is UNTRUSTED: only digits (and one leading +) may go
+ * into the link. Anything else gets no link at all, just plain text.
+ */
+export function toTelHref(value: string): string | null {
+  const digits = normalizePhone(value);
+  return /^\+?\d{7,15}$/.test(digits) ? `tel:${digits}` : null;
+}
