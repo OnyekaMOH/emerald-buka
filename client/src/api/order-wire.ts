@@ -38,7 +38,10 @@ export function toPlacedOrder(order: Order | AdminOrder): PlacedOrder {
     // orders leave it empty and the screens use the signed-in account instead.
     fullName: customer?.name ?? '',
     ...(customer ? { phone: customer.phone } : {}),
+    contactPhone: order.contactPhone,
     address: order.deliveryAddress,
+    // The server keeps a landmark and a note; the checkout fills the note. Show whichever exist.
+    deliveryNote: [order.landmark, order.note].filter(Boolean).join('. ') || null,
     items: order.items.map((item) => ({
       mealId: item.mealId,
       addOnIds: item.addOns.map((addOn) => addOn.id),
