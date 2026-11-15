@@ -34,7 +34,10 @@ export function PaystackReturnPage() {
     mutationFn: confirmCardPayment,
     onSuccess: (order) => {
       // Leave this page first, then empty the cart (the same order as a demo order)
-      navigate(`/order-confirmation/${order.orderNumber}`, { replace: true });
+      navigate(`/order-confirmation/${order.orderNumber}`, {
+        replace: true,
+        state: { justPlaced: true }, // only this visit may show the "Thank you" wording
+      });
       clearCart();
     },
   });
