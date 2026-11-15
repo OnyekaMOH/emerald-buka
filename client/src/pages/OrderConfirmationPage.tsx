@@ -1,6 +1,6 @@
 import { Check, SearchX } from 'lucide-react';
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { getErrorMessage } from '../api/errors';
 import { OrderNotFoundError } from '../api/orders';
 import { Container } from '../components/layout/Container';
@@ -21,6 +21,11 @@ export function OrderConfirmationPage() {
   const query = useOrder(orderNumber);
   const order = query.data;
   const { user } = useAuth();
+  const location = useLocation();
+  // "Thank you" is for the customer who has just paid. Opening this page later, or as an admin
+  // (who sees every order), shows the plain order heading instead.
+  const justPlaced = (location.state as { justPlaced?: boolean } | null)?.justPlaced === true;
+  const showThanks = justPlaced && user?.role === 'CUSTOMER';
 
   // Put the order number in the browser tab, and restore the old title when leaving the page
   useEffect(() => {
@@ -81,10 +86,14 @@ export function OrderConfirmationPage() {
             <Check className="size-7" aria-hidden="true" />
           </div>
           <h1 className="text-3xl font-extrabold sm:text-4xl">
-            {firstName ? `Thank you, ${firstName}!` : 'Thank you!'} Your order is in.
+            {showThanks
+              ? `${firstName ? `Thank you, ${firstName}!` : 'Thank you!'} Your order is in.`
+              : `Order ${order.orderNumber}`}
           </h1>
           <p className="text-muted-foreground">
-            We will update its status as it moves along. Keep your order number handy.
+            {showThanks
+              ? 'We will update its status as it moves along. Keep your order number handy.'
+              : 'The order status and details are below.'}
           </p>
         </header>
 

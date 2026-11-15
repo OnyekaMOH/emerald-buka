@@ -15,7 +15,10 @@ export function usePlaceOrder() {
     mutationFn: placeOrder,
     onSuccess: (order) => {
       // Leave the checkout page first, then empty the cart
-      navigate(`/order-confirmation/${order.orderNumber}`, { replace: true });
+      navigate(`/order-confirmation/${order.orderNumber}`, {
+        replace: true,
+        state: { justPlaced: true }, // only this visit may show the "Thank you" wording
+      });
       clearCart();
     },
   });
