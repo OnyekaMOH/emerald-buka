@@ -22,11 +22,12 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    // Leave the current page FIRST. If the person is still on a page that needs sign-in when the
+    // session ends, the app sends them to the login form and remembers that page as "where to go
+    // next". The next person to sign in on this computer would then land on it.
+    void navigate('/', { replace: true });
     logout.mutate(undefined, {
-      onSettled: () => {
-        onNavigate?.();
-        void navigate('/');
-      },
+      onSettled: () => onNavigate?.(),
     });
   };
 
