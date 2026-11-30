@@ -21,3 +21,7 @@ Thumbs.db
 # editor (keep shared settings only)
 .vscode/*
 !.vscode/extensions.json
+
+# Playwright test output
+test-results/
+playwright-report/
