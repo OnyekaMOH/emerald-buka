@@ -4,6 +4,7 @@ import { Menu, ShoppingBag, X } from 'lucide-react';
 import { useCart } from '../../features/cart/cart-context';
 import { CartCountBadge } from '../../features/cart/CartCountBadge';
 import { ThemeToggle } from '../../features/theme/ThemeToggle';
+import { NavTooltip } from '../ui/NavTooltip';
 import { cn } from '../../lib/cn';
 import { Container } from './Container';
 import { Logo } from './Logo';
@@ -16,7 +17,7 @@ const NAV_LINKS = [
 ];
 
 const iconButtonClass =
-  'relative inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+  'group relative inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
@@ -103,6 +104,7 @@ export function Navbar() {
           >
             <ShoppingBag className="size-5" aria-hidden="true" />
             <CartCountBadge />
+            <NavTooltip label="Cart" />
           </Link>
 
           <ThemeToggle />
