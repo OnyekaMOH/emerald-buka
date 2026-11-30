@@ -57,10 +57,12 @@ model User {
 model RefreshToken {
   id        String    @id @default(uuid())
   userId    String
-  tokenHash String    @unique
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  // The last time this session was refreshed, which is how long it has been idle
+  lastUsedAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
