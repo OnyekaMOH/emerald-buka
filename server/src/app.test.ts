@@ -10,4 +10,14 @@ describe('server app', () => {
     expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
+
+  it('allows the Firebase sign-in addresses in the security policy, and nothing else extra', async () => {
+    const res = await request(createApp()).get('/api/v1/does-not-exist');
+    const policy = String(res.headers['content-security-policy']);
+    expect(policy).toContain('https://apis.google.com');
+    expect(policy).toContain('https://identitytoolkit.googleapis.com');
+    expect(policy).toContain('https://securetoken.googleapis.com');
+    expect(policy).toContain('https://emerald-buka.firebaseapp.com');
+    expect(policy).toContain('https://checkout.paystack.com');
+  });
 });

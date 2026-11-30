@@ -28,11 +28,24 @@ export function createApp() {
       contentSecurityPolicy: {
         useDefaults: true,
         directives: {
-          'frame-src': ["'self'", 'https://checkout.paystack.com'],
+          // Firebase sign-in: its helper script, its sign-in requests, and its sign-in frame.
+          // Only these Google and Firebase addresses are added; nothing else is opened up.
+          'script-src': ["'self'", 'https://apis.google.com'],
+          'frame-src': [
+            "'self'",
+            'https://checkout.paystack.com',
+            'https://emerald-buka.firebaseapp.com',
+            'https://accounts.google.com',
+          ],
           // The payment form and our styles inject small style blocks, so inline styles are allowed.
           'style-src': ["'self'", "'unsafe-inline'"],
           'img-src': ["'self'", 'data:'],
-          'connect-src': ["'self'"],
+          'connect-src': [
+            "'self'",
+            'https://identitytoolkit.googleapis.com',
+            'https://securetoken.googleapis.com',
+            'https://www.googleapis.com',
+          ],
         },
       },
     }),
