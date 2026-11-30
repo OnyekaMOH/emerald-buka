@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { buttonStyles } from '../../components/ui/button-styles';
 import { useLogout } from './auth-mutations';
 import { useAuth } from './useAuth';
+import { NavTooltip } from '../../components/ui/NavTooltip';
 
 interface AccountMenuProps {
   /** "desktop" sits in the top bar; "mobile" sits inside the opened mobile menu */
@@ -61,15 +62,24 @@ export function AccountMenu({ variant, onNavigate }: AccountMenuProps) {
         <Link
           to="/account"
           aria-label="My account"
-          className={buttonStyles({ variant: 'ghost', size: 'sm' })}
+          className={buttonStyles({ variant: 'ghost', size: 'sm', className: 'group relative' })}
         >
           <User className="size-4" aria-hidden="true" />
           <span className="hidden max-w-28 truncate lg:inline">{firstName(user.fullName)}</span>
+          {/* The name shows under the icon only where the words are hidden */}
+          <NavTooltip label="My account" className="lg:hidden" />
         </Link>
-        <Button variant="ghost" size="sm" onClick={handleLogout} loading={logout.isPending}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          loading={logout.isPending}
+          className="group relative"
+        >
           <LogOut className="size-4" aria-hidden="true" />
           {/* Icon only on medium screens, where the bar is tight; the words stay for screen readers */}
           <span className="sr-only lg:not-sr-only">Log out</span>
+          <NavTooltip label="Log out" className="lg:hidden" />
         </Button>
       </div>
     );

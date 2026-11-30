@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { cn } from '../../lib/cn';
+import { NavTooltip } from '../../components/ui/NavTooltip';
 import type { Theme } from './theme-context';
 import { useTheme } from './useTheme';
 
@@ -77,7 +78,7 @@ export function ThemeToggle() {
   };
 
   return (
-    <div ref={wrapperRef} className="relative">
+    <div ref={wrapperRef} className="group relative">
       <button
         ref={buttonRef}
         type="button"
@@ -90,6 +91,7 @@ export function ThemeToggle() {
       >
         <ButtonIcon className="size-5" aria-hidden="true" />
       </button>
+      {open ? null : <NavTooltip label="Theme" />}
 
       {open ? (
         <div
