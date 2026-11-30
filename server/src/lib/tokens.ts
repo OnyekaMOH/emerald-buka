@@ -13,15 +13,22 @@ import { env } from '../config/env';
  *   Not a JWT: the server stores a HASH of it, so it can be revoked (logout, theft).
  */
 
-const accessPayloadSchema = z.object({ sub: z.string().min(1), role: z.enum(ROLES) });
+// "sid" is the id of the session (the refresh-token record) this access token belongs to.
+// The server checks that session on every request, so logging out ends access at once.
+const accessPayloadSchema = z.object({
+  sub: z.string().min(1),
+  role: z.enum(ROLES),
+  sid: z.string().min(1),
+});
 
 export interface AccessTokenClaims {
   userId: string;
   role: Role;
+  sessionId: string;
 }
 
-export function signAccessToken(userId: string, role: Role): string {
-  return jwt.sign({ role }, env.JWT_ACCESS_SECRET, {
+export function signAccessToken(userId: string, role: Role, sessionId: string): string {
+  return jwt.sign({ role, sid: sessionId }, env.JWT_ACCESS_SECRET, {
     algorithm: 'HS256',
     subject: userId,
     expiresIn: env.ACCESS_TOKEN_TTL_MINUTES * 60, // seconds
@@ -34,7 +41,9 @@ export function verifyAccessToken(token: string): AccessTokenClaims | null {
     // Naming the allowed algorithm blocks "algorithm confusion" attacks
     const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
     const parsed = accessPayloadSchema.safeParse(decoded);
-    return parsed.success ? { userId: parsed.data.sub, role: parsed.data.role } : null;
+    return parsed.success
+      ? { userId: parsed.data.sub, role: parsed.data.role, sessionId: parsed.data.sid }
+      : null;
   } catch {
     return null;
   }

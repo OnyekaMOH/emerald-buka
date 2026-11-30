@@ -10,6 +10,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       DATABASE_URL: 'postgresql://test:test@localhost:5432/buka_test_unused',
       CLIENT_ORIGIN: 'http://localhost:5173',
+      ACCESS_TOKEN_TTL_MINUTES: '5',
       JWT_ACCESS_SECRET: 'test-only-secret-that-is-long-enough-1234567890',
     },
   },

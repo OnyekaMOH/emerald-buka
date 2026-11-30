@@ -5,6 +5,7 @@ import type { LoginInput, RegisterInput, User as PublicUser } from '@buka/shared
 import { env } from '../config/env';
 import { AppError } from '../lib/app-error';
 import { hashPassword, verifyPassword } from '../lib/passwords';
+import { isIdleTooLong } from '../lib/session-rules';
 import { prisma } from '../lib/prisma';
 import { generateRefreshToken, hashRefreshToken, signAccessToken } from '../lib/tokens';
 
@@ -35,10 +36,10 @@ export function toPublicUser(user: User): PublicUser {
   return userSchema.parse(user);
 }
 
-/** Creates a refresh token record (storing only its HASH) and signs an access token. */
+/** Creates a session (a refresh-token record storing only its HASH) and signs an access token for it. */
 async function startSession(user: User): Promise<AuthResult> {
   const refreshToken = generateRefreshToken();
-  await prisma.refreshToken.create({
+  const session = await prisma.refreshToken.create({
     data: {
       userId: user.id,
       tokenHash: hashRefreshToken(refreshToken),
@@ -48,7 +49,7 @@ async function startSession(user: User): Promise<AuthResult> {
 
   return {
     user: toPublicUser(user),
-    accessToken: signAccessToken(user.id, user.role),
+    accessToken: signAccessToken(user.id, user.role, session.id),
     refreshToken,
   };
 }
@@ -115,30 +116,39 @@ export async function refreshSession(rawToken: string | undefined): Promise<Auth
 
   if (stored.expiresAt <= now) throw unauthenticated();
 
+  // An admin session that has been idle too long is ended here, and cannot be renewed
+  if (isIdleTooLong(stored.user.role, stored.lastUsedAt, now)) {
+    await prisma.refreshToken.updateMany({
+      where: { id: stored.id, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    throw unauthenticated();
+  }
+
   // Rotate inside one transaction. The update only matches while revokedAt is still empty, so if two
   // requests race, exactly ONE of them wins (count === 1) and the other is refused.
   const newRefreshToken = generateRefreshToken();
-  const rotated = await prisma.$transaction(async (tx) => {
+  const session = await prisma.$transaction(async (tx) => {
     const revoked = await tx.refreshToken.updateMany({
       where: { id: stored.id, revokedAt: null },
       data: { revokedAt: now },
     });
-    if (revoked.count !== 1) return false;
+    if (revoked.count !== 1) return null;
 
-    await tx.refreshToken.create({
+    return tx.refreshToken.create({
       data: {
         userId: stored.userId,
         tokenHash: hashRefreshToken(newRefreshToken),
         expiresAt: new Date(now.getTime() + env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000),
+        lastUsedAt: now, // a refresh counts as activity
       },
     });
-    return true;
   });
-  if (!rotated) throw unauthenticated();
+  if (!session) throw unauthenticated();
 
   return {
     user: toPublicUser(stored.user),
-    accessToken: signAccessToken(stored.user.id, stored.user.role),
+    accessToken: signAccessToken(stored.user.id, stored.user.role, session.id),
     refreshToken: newRefreshToken,
   };
 }

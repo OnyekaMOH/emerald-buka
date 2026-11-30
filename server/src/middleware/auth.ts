@@ -2,25 +2,51 @@ import type { Role } from '@buka/shared';
 import type { RequestHandler } from 'express';
 import { AppError } from '../lib/app-error';
 import { ACCESS_COOKIE } from '../lib/cookies';
+import { isSessionUsable } from '../lib/session-rules';
+import { prisma } from '../lib/prisma';
 import { verifyAccessToken } from '../lib/tokens';
 
+function unauthenticated(): AppError {
+  return new AppError(401, 'UNAUTHENTICATED', 'Please sign in');
+}
+
 /**
- * Put this on any route that needs a signed-in person. It reads the access cookie, checks the
- * signature and expiry, and records who it is on the request (req.auth).
- * The role comes from the token, so a role change takes effect when the token is renewed
- * (within 15 minutes). /auth/me always reads the database, so it is never stale.
+ * Put this on any route that needs a signed-in person. It checks the signature and expiry of the
+ * access token, then checks the SESSION on the server: a signed-out or expired session is refused
+ * at once, even if its access token has not expired yet. Admin sessions idle for too long are refused too.
+ * It records who it is on the request (req.auth).
  */
-export const requireAuth: RequestHandler = (req, _res, next) => {
-  const token: unknown = req.cookies?.[ACCESS_COOKIE];
-  const claims = typeof token === 'string' ? verifyAccessToken(token) : null;
+export const requireAuth: RequestHandler = async (req, _res, next) => {
+  try {
+    const token: unknown = req.cookies?.[ACCESS_COOKIE];
+    const claims = typeof token === 'string' ? verifyAccessToken(token) : null;
+    if (!claims) throw unauthenticated();
 
-  if (!claims) {
-    next(new AppError(401, 'UNAUTHENTICATED', 'Please sign in'));
-    return;
+    const session = await prisma.refreshToken.findUnique({
+      where: { id: claims.sessionId },
+      include: { user: { select: { role: true } } },
+    });
+    if (
+      !session ||
+      session.userId !== claims.userId ||
+      !isSessionUsable(
+        {
+          role: session.user.role,
+          revokedAt: session.revokedAt,
+          expiresAt: session.expiresAt,
+          lastUsedAt: session.lastUsedAt,
+        },
+        new Date(),
+      )
+    ) {
+      throw unauthenticated();
+    }
+
+    req.auth = claims;
+    next();
+  } catch (error) {
+    next(error);
   }
-
-  req.auth = claims;
-  next();
 };
 
 /**
