@@ -1,9 +1,10 @@
 import { Prisma } from '@prisma/client';
 import type { User } from '@prisma/client';
 import { userSchema } from '@buka/shared';
-import type { LoginInput, RegisterInput, User as PublicUser } from '@buka/shared';
+import type { RegisterInput, User as PublicUser } from '@buka/shared';
 import { env } from '../config/env';
 import { AppError } from '../lib/app-error';
+import { firebaseAuth } from '../lib/firebase-admin';
 import { hashPassword, verifyPassword } from '../lib/passwords';
 import { isIdleTooLong } from '../lib/session-rules';
 import { prisma } from '../lib/prisma';
@@ -54,33 +55,106 @@ async function startSession(user: User): Promise<AuthResult> {
   };
 }
 
-export async function register(input: RegisterInput): Promise<AuthResult> {
-  const passwordHash = await hashPassword(input.password);
+/** The answer when the Firebase connection is off or the sign-in cannot be checked right now */
+function signInUnavailable(): AppError {
+  return new AppError(
+    503,
+    'SIGNIN_UNAVAILABLE',
+    'Sign-in is not available right now. Please try again later.',
+  );
+}
 
+/**
+ * Creates the account. The password is stored in Firebase (Firebase checks it at sign-in), and our
+ * database keeps the profile. If the Firebase step fails, the database row is removed again.
+ */
+export async function register(input: RegisterInput): Promise<AuthResult> {
+  const auth = firebaseAuth();
+  if (!auth) throw signInUnavailable();
+
+  const passwordHash = await hashPassword(input.password);
+  let user: User;
   try {
     // No "role" here: the schema forbids it and the database default is CUSTOMER.
-    const user = await prisma.user.create({
+    user = await prisma.user.create({
       data: { name: input.name, email: input.email, phone: input.phone, passwordHash },
     });
-    return await startSession(user);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       throw new AppError(409, 'EMAIL_TAKEN', 'An account with this email already exists');
     }
     throw error;
   }
+
+  try {
+    await auth.createUser({
+      email: input.email,
+      password: input.password,
+      displayName: input.name,
+    });
+  } catch (error) {
+    await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
+    if ((error as { code?: string }).code === 'auth/email-already-exists') {
+      throw new AppError(409, 'EMAIL_TAKEN', 'An account with this email already exists');
+    }
+    throw signInUnavailable();
+  }
+
+  return startSession(user);
 }
 
-export async function login(input: LoginInput): Promise<AuthResult> {
-  const user = await prisma.user.findUnique({ where: { email: input.email } });
+/**
+ * Moves a customer from our old password to Firebase, on their next sign-in. Only for accounts that
+ * have no Firebase account yet. The old password is checked against our stored hash, then the same
+ * password is saved in Firebase. After that, Firebase checks it and this route refuses.
+ */
+export async function moveAccountToFirebase(email: string, password: string): Promise<void> {
+  const auth = firebaseAuth();
+  if (!auth) throw signInUnavailable();
 
-  // verifyPassword takes the same time whether or not the user exists (see lib/passwords.ts)
-  const passwordOk = await verifyPassword(user?.passwordHash ?? null, input.password);
+  const refused = () => new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
+  const user = await prisma.user.findUnique({ where: { email } });
+  // Checked for every request, so the time taken does not show whether the email exists
+  const passwordOk = await verifyPassword(user?.passwordHash ?? null, password);
+  if (!user || !passwordOk) throw refused();
 
-  // ONE message for both "no such email" and "wrong password"
-  if (!user || !passwordOk) {
-    throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
+  let alreadyInFirebase = true;
+  try {
+    await auth.getUserByEmail(email);
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'auth/user-not-found') throw signInUnavailable();
+    alreadyInFirebase = false;
   }
+  if (alreadyInFirebase) throw refused(); // Firebase checks the password from now on
+
+  try {
+    await auth.createUser({ email, password, displayName: user.name });
+  } catch (error) {
+    // Another request moved this account a moment ago: the next sign-in will work
+    if ((error as { code?: string }).code !== 'auth/email-already-exists')
+      throw signInUnavailable();
+  }
+}
+
+/**
+ * Signs in with a Firebase ID token. The browser got the token from Firebase after the password was
+ * checked there; this checks the token's signature and expiry, then starts our own session.
+ */
+export async function signInWithFirebase(idToken: string): Promise<AuthResult> {
+  const auth = firebaseAuth();
+  if (!auth) throw signInUnavailable();
+
+  const refused = () => new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
+  let email: string | undefined;
+  try {
+    email = (await auth.verifyIdToken(idToken)).email?.toLowerCase();
+  } catch {
+    throw refused();
+  }
+  if (!email) throw refused();
+
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user) throw refused(); // a Firebase account with no profile here is not a customer of ours
 
   return startSession(user);
 }

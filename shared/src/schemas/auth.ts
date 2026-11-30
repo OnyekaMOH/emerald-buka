@@ -29,3 +29,20 @@ export const registerSchema = z
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** Sign-in: the Firebase ID token proves the password was right. The password itself is never sent here. */
+export const firebaseLoginSchema = z
+  .object({
+    idToken: z.string().min(20).max(8000),
+  })
+  .strict();
+
+/** Asks whether a reset email may be sent to this address */
+export const resetCheckSchema = z
+  .object({
+    email,
+  })
+  .strict();
+
+export type FirebaseLoginInput = z.infer<typeof firebaseLoginSchema>;
+export type ResetCheckInput = z.infer<typeof resetCheckSchema>;

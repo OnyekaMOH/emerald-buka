@@ -12,6 +12,7 @@ import { AdminOrdersPage } from '../pages/AdminOrdersPage';
 import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
 import { HomePage } from '../pages/HomePage';
+import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { LoginPage } from '../pages/LoginPage';
 import { MealDetailPage } from '../pages/MealDetailPage';
 import { MenuPage } from '../pages/MenuPage';
@@ -36,6 +37,7 @@ export function AppRouter() {
             <Route path="menu/:slug" element={<MealDetailPage />} />
             <Route path="cart" element={<CartPage />} />
             <Route path="login" element={<LoginPage />} />
+            <Route path="forgot-password" element={<ForgotPasswordPage />} />
             <Route path="register" element={<RegisterPage />} />
 
             {/* Signed-in people only (customers and admins). Others are sent to /login. */}
