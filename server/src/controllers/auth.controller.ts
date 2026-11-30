@@ -1,8 +1,9 @@
-import { loginSchema, registerSchema } from '@buka/shared';
+import { firebaseLoginSchema, loginSchema, registerSchema, resetCheckSchema } from '@buka/shared';
 import type { Request, Response } from 'express';
 import { AppError } from '../lib/app-error';
 import { REFRESH_COOKIE, clearSessionCookies, setSessionCookies } from '../lib/cookies';
 import * as authService from '../services/auth.service';
+import * as passwordResetService from '../services/password-reset.service';
 
 /*
  * Controllers are thin translators between HTTP and the service:
@@ -23,11 +24,25 @@ export async function register(req: Request, res: Response): Promise<void> {
   res.status(201).json({ success: true, data: result.user });
 }
 
-export async function login(req: Request, res: Response): Promise<void> {
-  const input = loginSchema.parse(req.body);
-  const result = await authService.login(input);
+export async function firebaseLogin(req: Request, res: Response): Promise<void> {
+  const input = firebaseLoginSchema.parse(req.body);
+  const result = await authService.signInWithFirebase(input.idToken);
   setSessionCookies(res, result.accessToken, result.refreshToken);
   res.json({ success: true, data: result.user });
+}
+
+/** A customer from before the move: checks the old password once and creates their Firebase account */
+export async function moveAccount(req: Request, res: Response): Promise<void> {
+  const input = loginSchema.parse(req.body);
+  await authService.moveAccountToFirebase(input.email, input.password);
+  res.json({ success: true, data: { ok: true } });
+}
+
+/** Asks whether a reset email may be sent. The email itself is sent by Firebase, from the website. */
+export async function checkResetEmail(req: Request, res: Response): Promise<void> {
+  const input = resetCheckSchema.parse(req.body);
+  await passwordResetService.checkResetEmail(input.email);
+  res.json({ success: true, data: { ok: true } });
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {

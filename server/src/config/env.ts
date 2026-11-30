@@ -23,6 +23,8 @@ const envSchema = z
       .url()
       .transform((value) => new URL(value).origin),
     JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+    // The Firebase service account key, written in one line as base64. Empty = Firebase features are off.
+    FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().min(1).optional(),
     ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(5),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
     COOKIE_SECURE: z

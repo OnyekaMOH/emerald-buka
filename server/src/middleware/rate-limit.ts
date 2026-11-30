@@ -90,3 +90,10 @@ export const paymentStartLimiter = createLimiter({
   limit: 20,
   message: 'Too many payment attempts. Please wait a few minutes and try again.',
 });
+
+/** Reset-email checks: at most 10 per connection each hour, so one connection cannot probe many addresses */
+export const resetLimiter = createLimiter({
+  windowMinutes: 60,
+  limit: 10,
+  message: 'Too many attempts from this connection. Please wait and try again.',
+});

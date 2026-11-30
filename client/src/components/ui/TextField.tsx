@@ -8,6 +8,8 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string | undefined;
   /** Optional help text under the box */
   hint?: string | undefined;
+  /** Red border with no message (used when the message is shown on another field) */
+  invalid?: boolean | undefined;
 }
 
 /**
@@ -15,7 +17,7 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
  * register() needs to reach the real <input>. Labels and messages are wired for screen readers.
  */
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, error, hint, className, ...inputProps },
+  { label, error, hint, invalid, className, ...inputProps },
   ref,
 ) {
   const id = useId();
@@ -31,11 +33,11 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
       <input
         id={id}
         ref={ref}
-        aria-invalid={error ? true : undefined}
+        aria-invalid={error || invalid ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={cn(
           'h-11 w-full rounded-xl border bg-card px-3.5 text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60',
-          error && 'border-destructive',
+          (error || invalid) && 'border-destructive',
           className,
         )}
         {...inputProps}

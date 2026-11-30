@@ -3,7 +3,7 @@ import { getNextStatuses, type OrderStatus, type RegisterInput } from '@buka/sha
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import request from 'supertest';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '../lib/app-error';
 import { prisma } from '../lib/prisma';
 import { errorHandler } from '../middleware/error-handler';
@@ -11,6 +11,13 @@ import { requireIdempotencyKey } from '../middleware/idempotency';
 import { advanceOrderStatus } from '../services/admin-orders.service';
 import { register, refreshSession } from '../services/auth.service';
 import { type OrderContact, type PricedOrder, saveOrder } from '../services/orders.service';
+
+// Database tests never touch the real Firebase project: a stand-in creates the account instead
+vi.mock('../lib/firebase-admin', () => ({
+  firebaseAuth: () => ({
+    createUser: async () => ({ uid: 'test-only' }),
+  }),
+}));
 
 // SAFETY: these tests erase data. They may run only against the local test database.
 const target = new URL(process.env.DATABASE_URL ?? '');

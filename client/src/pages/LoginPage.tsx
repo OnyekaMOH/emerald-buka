@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation } from 'react-router';
 import { AuthError } from '../api/auth-errors';
@@ -13,6 +13,21 @@ import { AuthShell } from '../features/auth/AuthShell';
 import { useAuth } from '../features/auth/useAuth';
 import { getSafeRedirect } from '../lib/safe-redirect';
 import { usePageTitle } from '../lib/use-page-title';
+
+/** Appears only if sign-in is still running after 5 seconds (the note disappears with the wait) */
+function SlowSignInNote() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!slow) return null;
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      Still signing you in. This is taking longer than usual.
+    </p>
+  );
+}
 
 export function LoginPage() {
   usePageTitle('Log in');
@@ -46,6 +61,10 @@ export function LoginPage() {
       ? signIn.error.message
       : getErrorMessage(signIn.error)
     : null;
+  // A wrong email or password is shown in red on the fields themselves; other problems in an alert
+  const wrongCredentials =
+    signIn.error instanceof AuthError && signIn.error.code === 'INVALID_CREDENTIALS';
+  const alertMessage = submitError && !wrongCredentials ? submitError : null;
 
   return (
     <AuthShell
@@ -77,15 +96,27 @@ export function LoginPage() {
             inputMode="email"
             autoComplete="email"
             error={errors.email?.message}
+            invalid={wrongCredentials}
             {...register('email')}
           />
-          <TextField
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...register('password')}
-          />
+          <div className="space-y-1.5">
+            <TextField
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              error={errors.password?.message ?? (wrongCredentials ? submitError : undefined)}
+              invalid={wrongCredentials}
+              {...register('password')}
+            />
+            <div className="flex justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-sm font-semibold text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+          </div>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -98,14 +129,16 @@ export function LoginPage() {
         </fieldset>
 
         {/* role="alert": screen readers announce the problem straight away */}
-        {submitError ? (
+        {alertMessage ? (
           <div
             role="alert"
             className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium"
           >
-            {submitError}
+            {alertMessage}
           </div>
         ) : null}
+
+        {signIn.isPending ? <SlowSignInNote /> : null}
 
         <Button type="submit" size="lg" className="w-full" loading={signIn.isPending}>
           Log in
