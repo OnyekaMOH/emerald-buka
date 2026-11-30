@@ -2,6 +2,7 @@ import { orderSchema } from '@buka/shared';
 import { z } from 'zod';
 import { readData } from './envelope';
 import { newIdempotencyKey } from '../lib/idempotency';
+import { retryRequest } from './retry-policy';
 import { http } from './http';
 import type { OrderInput, PlacedOrder } from './order-types';
 import { toPlacedOrder } from './order-wire';
@@ -68,10 +69,12 @@ export async function startCardPayment(
   idempotencyKey: string = newIdempotencyKey(),
 ): Promise<StartedPayment> {
   // The key makes a double tap or a retry return this same payment, not a second one
-  const response = await http.post('/payments/paystack/start', toOrderDetailsBody(details), {
-    timeout: PAYMENT_TIMEOUT_MS,
-    headers: { 'Idempotency-Key': idempotencyKey },
-  });
+  const response = await retryRequest(() =>
+    http.post('/payments/paystack/start', toOrderDetailsBody(details), {
+      timeout: PAYMENT_TIMEOUT_MS,
+      headers: { 'Idempotency-Key': idempotencyKey }, // the same key on every try
+    }),
+  );
   const answer = readData(startAnswerSchema, response.data);
   if (!isPaystackAddress(answer.authorizationUrl)) {
     throw new Error('Unexpected payment page address');
@@ -84,10 +87,9 @@ export async function startCardPayment(
  * and, only if it succeeded, saves the order. Calling it twice returns the same order.
  */
 export async function confirmCardPayment(reference: string): Promise<PlacedOrder> {
-  const response = await http.post(
-    '/payments/paystack/confirm',
-    { reference },
-    { timeout: PAYMENT_TIMEOUT_MS },
+  // Safe to repeat: the server saves one order per payment reference
+  const response = await retryRequest(() =>
+    http.post('/payments/paystack/confirm', { reference }, { timeout: PAYMENT_TIMEOUT_MS }),
   );
   return toPlacedOrder(readData(orderSchema, response.data));
 }

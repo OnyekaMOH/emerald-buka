@@ -1,5 +1,7 @@
 import axios from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
+import { DEFAULT_BACKOFF, backoffDelayMs } from '@buka/shared';
+import { isRetryableRequestError } from './retry-policy';
 
 /**
  * The one Axios instance for the whole app.
@@ -22,7 +24,12 @@ export const http = axios.create({
 /** These answer 401 for their own reasons (wrong password, for example): never refresh for them */
 const NO_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
 
-type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean; _attempts?: number };
+
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /** renewed = carry on; expired = the server says the session is over; failed = could not ask */
 type RefreshOutcome = 'renewed' | 'expired' | 'failed';
@@ -61,6 +68,19 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
   if (!axios.isAxiosError(error)) throw error;
 
   const config = error.config as RetriableConfig | undefined;
+
+  // Reads (GET) are safe to repeat: a brief network or server problem is retried with back-off,
+  // 0.5 s, then 1 s, then 2 s. Changing requests are retried only through retryRequest (with a key).
+  if (
+    config !== undefined &&
+    config.method === 'get' &&
+    isRetryableRequestError(error) &&
+    (config._attempts ?? 0) < DEFAULT_BACKOFF.retries
+  ) {
+    config._attempts = (config._attempts ?? 0) + 1;
+    await pause(backoffDelayMs(config._attempts));
+    return http(config);
+  }
   const shouldTryRefresh =
     error.response?.status === 401 &&
     config !== undefined &&

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { env } from '../config/env';
 import { AppError } from './app-error';
+import { withRetry } from '@buka/shared';
 
 /*
  * The ONLY file that talks to Paystack. It knows two calls:
@@ -153,12 +154,22 @@ const verifyAnswerSchema = z.object({
 
 export type VerifiedTransaction = z.infer<typeof verifyAnswerSchema>['data'];
 
+/** True for the "not answering" error, which is the only one worth another try */
+const isProviderDown = (error: unknown): boolean =>
+  error instanceof AppError && error.code === 'PAYMENT_PROVIDER_ERROR';
+
 /** Asks Paystack what happened to a payment. null = Paystack has never heard of this reference. */
 export async function verifyTransaction(reference: string): Promise<VerifiedTransaction | null> {
-  const { httpStatus, body } = await callPaystack(
-    `/transaction/verify/${encodeURIComponent(reference)}`,
-    'GET',
-  );
+  // Checking a payment can be repeated safely, so a short Paystack problem is retried with back-off.
+  // Starting a payment is NOT retried: each try would set up another payment.
+  const { httpStatus, body } = await withRetry(async () => {
+    const answer = await callPaystack(
+      `/transaction/verify/${encodeURIComponent(reference)}`,
+      'GET',
+    );
+    if (answer.httpStatus >= 500) throw providerDown(); // Paystack is having a problem: try again
+    return answer;
+  }, isProviderDown);
 
   if (httpStatus === 400 || httpStatus === 404) return null; // "Transaction reference not found"
 
