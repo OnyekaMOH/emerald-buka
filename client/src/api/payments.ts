@@ -1,6 +1,7 @@
 import { orderSchema } from '@buka/shared';
 import { z } from 'zod';
 import { readData } from './envelope';
+import { newIdempotencyKey } from '../lib/idempotency';
 import { http } from './http';
 import type { OrderInput, PlacedOrder } from './order-types';
 import { toPlacedOrder } from './order-wire';
@@ -64,9 +65,12 @@ function isPaystackAddress(address: string): boolean {
  */
 export async function startCardPayment(
   details: Omit<OrderInput, 'paymentReference'>,
+  idempotencyKey: string = newIdempotencyKey(),
 ): Promise<StartedPayment> {
+  // The key makes a double tap or a retry return this same payment, not a second one
   const response = await http.post('/payments/paystack/start', toOrderDetailsBody(details), {
     timeout: PAYMENT_TIMEOUT_MS,
+    headers: { 'Idempotency-Key': idempotencyKey },
   });
   const answer = readData(startAnswerSchema, response.data);
   if (!isPaystackAddress(answer.authorizationUrl)) {

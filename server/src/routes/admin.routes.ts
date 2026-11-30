@@ -3,6 +3,7 @@ import * as adminMenuController from '../controllers/admin-menu.controller';
 import * as adminOrdersController from '../controllers/admin-orders.controller';
 import * as dashboardController from '../controllers/dashboard.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
+import { requireIdempotencyKey } from '../middleware/idempotency';
 
 export const adminRouter: Router = Router();
 
@@ -29,5 +30,13 @@ adminRouter.delete('/add-ons/:id', adminMenuController.removeAddOn);
 // Orders (the restaurant side)
 adminRouter.get('/orders', adminOrdersController.listOrders); // every customer's orders, paged
 adminRouter.get('/orders/:orderNumber', adminOrdersController.getOrder);
-adminRouter.patch('/orders/:orderNumber/status', adminOrdersController.updateStatus); // move forward
-adminRouter.post('/orders/:orderNumber/cancel', adminOrdersController.cancel); // only while RECEIVED
+adminRouter.patch(
+  '/orders/:orderNumber/status',
+  requireIdempotencyKey(),
+  adminOrdersController.updateStatus,
+); // move forward
+adminRouter.post(
+  '/orders/:orderNumber/cancel',
+  requireIdempotencyKey(),
+  adminOrdersController.cancel,
+); // only while RECEIVED

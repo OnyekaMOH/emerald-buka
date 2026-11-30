@@ -3,6 +3,7 @@ import type { OrderStatus } from '@buka/shared';
 import { z } from 'zod';
 import { readData } from './envelope';
 import { getApiErrorDetail, getErrorMessage, getHttpStatus } from './errors';
+import { newIdempotencyKey } from '../lib/idempotency';
 import { http } from './http';
 import { CANCEL_REASON_MAX, CANCEL_REASON_MIN } from './order-types';
 import type { CancelOrderInput, OrderInput, PlacedOrder } from './order-types';
@@ -160,9 +161,11 @@ export async function advanceOrderStatus(input: {
 }): Promise<PlacedOrder> {
   const number = safeOrderNumber(input.orderNumber);
   try {
-    const response = await http.patch<unknown>(`/admin/orders/${number}/status`, {
-      status: input.status,
-    });
+    const response = await http.patch<unknown>(
+      `/admin/orders/${number}/status`,
+      { status: input.status },
+      { headers: { 'Idempotency-Key': newIdempotencyKey() } },
+    );
     return toPlacedOrder(readData(adminOrderSchema, response.data));
   } catch (error) {
     throw toOrderError(error);
@@ -182,7 +185,11 @@ export async function cancelOrder(input: CancelOrderInput): Promise<PlacedOrder>
 
   const number = safeOrderNumber(input.orderNumber);
   try {
-    const response = await http.post<unknown>(`/admin/orders/${number}/cancel`, { reason });
+    const response = await http.post<unknown>(
+      `/admin/orders/${number}/cancel`,
+      { reason },
+      { headers: { 'Idempotency-Key': newIdempotencyKey() } },
+    );
     return toPlacedOrder(readData(adminOrderSchema, response.data));
   } catch (error) {
     throw toOrderError(error);
