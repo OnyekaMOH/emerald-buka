@@ -25,6 +25,8 @@ export function createApp() {
   // form opens inside a frame served by Paystack. Without this line the browser blocks it.
   app.use(
     helmet({
+      // Google sign-in opens a popup and must be able to hand the result back to this page
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
       contentSecurityPolicy: {
         useDefaults: true,
         directives: {
