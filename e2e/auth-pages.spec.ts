@@ -5,6 +5,7 @@ test('the login page offers forgot password and the sign-in form', async ({ page
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Forgot password?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 });
 
 test('the forgot password page asks for an email and a reset link', async ({ page }) => {

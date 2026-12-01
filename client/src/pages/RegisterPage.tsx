@@ -38,6 +38,32 @@ export function RegisterPage() {
     return <Navigate to={getSafeRedirect(location.state)} replace />;
   }
 
+  // Account created: the customer confirms their email address before they can sign in
+  if (signUp.isSuccess) {
+    return (
+      <AuthShell
+        title="Check your inbox"
+        subtitle={`We sent a confirmation link to ${signUp.variables?.email ?? 'your email address'}.`}
+        footer={
+          <>
+            Confirmed already?{' '}
+            <Link
+              to="/login"
+              state={location.state}
+              className="font-semibold text-primary hover:underline"
+            >
+              Log in
+            </Link>
+          </>
+        }
+      >
+        <div role="status" className="rounded-xl border bg-muted p-4 text-sm">
+          Open the link in the email to confirm your address. Then you can log in and check out.
+        </div>
+      </AuthShell>
+    );
+  }
+
   const onSubmit = (values: RegisterFormValues) => {
     // confirmPassword is only for the form; the server never needs it
     signUp.mutate({

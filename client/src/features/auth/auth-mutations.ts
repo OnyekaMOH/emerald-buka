@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { login, logout, register } from '../../api/auth';
+import { googleLogin, login, logout, register } from '../../api/auth';
 import type { AuthUser } from '../../api/auth-types';
 import { authKeys } from './auth-keys';
 
@@ -23,12 +23,24 @@ export function useLogin() {
   });
 }
 
-/** Registering also signs the new customer in (they are not asked to log in again) */
+/**
+ * Registering does NOT sign the customer in: they first confirm their email address (the link is
+ * sent by register). The register page then shows a "check your inbox" message.
+ */
 export function useRegister() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: register,
-    onSuccess: (user) => setSignedInUser(queryClient, user),
+  });
+}
+
+/** Sign in with Google. A closed Google window gives null, and nothing changes. */
+export function useGoogleLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: googleLogin,
+    onSuccess: (user) => {
+      if (user) setSignedInUser(queryClient, user);
+    },
   });
 }
 

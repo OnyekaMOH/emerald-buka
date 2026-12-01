@@ -35,7 +35,7 @@ beforeEach(() => {
 describe('sign-in through Firebase', () => {
   it('starts a session for a valid Firebase token', async () => {
     getFirebase.mockReturnValue({
-      verifyIdToken: vi.fn(async () => ({ email: 'ada@example.test' })),
+      verifyIdToken: vi.fn(async () => ({ email: 'ada@example.test', email_verified: true })),
     } as never);
     findUser.mockResolvedValue({
       id: 'user-1',
@@ -77,7 +77,7 @@ describe('sign-in through Firebase', () => {
 
   it('refuses a valid Firebase account that has no profile here', async () => {
     getFirebase.mockReturnValue({
-      verifyIdToken: vi.fn(async () => ({ email: 'stranger@example.test' })),
+      verifyIdToken: vi.fn(async () => ({ email: 'stranger@example.test', email_verified: true })),
     } as never);
     findUser.mockResolvedValue(null);
 
@@ -104,5 +104,20 @@ describe('sign-in through Firebase', () => {
       .set(headers)
       .send({ email: 'ada@example.test', password: 'TestPass123' });
     expect(res.status).toBe(404);
+  });
+
+  it('refuses a session until the email address is confirmed', async () => {
+    getFirebase.mockReturnValue({
+      verifyIdToken: vi.fn(async () => ({ email: 'ada@example.test', email_verified: false })),
+    } as never);
+
+    const res = await request(app)
+      .post('/api/v1/auth/firebase-login')
+      .set(headers)
+      .send({ idToken: TOKEN });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('EMAIL_NOT_CONFIRMED');
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 });

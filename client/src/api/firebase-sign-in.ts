@@ -1,4 +1,11 @@
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import { firebaseAuth, firebaseConfigured } from '../lib/firebase';
 import { AuthError } from './auth-errors';
 import { getApiErrorCode, getErrorMessage, getHttpStatus } from './errors';
@@ -54,9 +61,21 @@ async function moveAccount(email: string, password: string): Promise<void> {
   }
 }
 
+/** The message for an address that has not been confirmed yet */
+export const NOT_CONFIRMED_MESSAGE = 'Confirm your email first. We have sent a link to your inbox.';
+
 async function signInWithFirebase(email: string, password: string): Promise<string> {
-  const credential = await signInWithEmailAndPassword(firebaseAuth(), email, password);
-  return credential.user.getIdToken();
+  const auth = firebaseAuth();
+  const credential = await signInWithEmailAndPassword(auth, email, password);
+  if (!credential.user.emailVerified) {
+    // Send the confirmation link again, then leave Firebase signed out: our server starts the session
+    await sendEmailVerification(credential.user).catch(() => undefined);
+    await signOut(auth);
+    throw new AuthError(NOT_CONFIRMED_MESSAGE, 'EMAIL_NOT_CONFIRMED');
+  }
+  const idToken = await credential.user.getIdToken();
+  await signOut(auth);
+  return idToken;
 }
 
 /**
@@ -78,6 +97,48 @@ export async function passwordSignIn(email: string, password: string): Promise<s
           return signInWithFirebase(email, password);
         })(),
       );
+    }
+    throw firebaseErrorMessage(codeOf(error)) ?? error;
+  }
+}
+
+/**
+ * Right after registering: the server created the Firebase account, so the website signs in once to
+ * send the confirmation link, then signs out again. Returns false if the link could not be sent.
+ */
+export async function sendConfirmationAfterRegister(
+  email: string,
+  password: string,
+): Promise<boolean> {
+  if (!firebaseConfigured) return false;
+  const auth = firebaseAuth();
+  try {
+    const credential = await signInWithEmailAndPassword(auth, email, password);
+    await sendEmailVerification(credential.user);
+    await signOut(auth);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Google sign-in. Returns the proof for our server, or null when the person closes the Google window. */
+export async function googleSignIn(): Promise<string | null> {
+  if (!firebaseConfigured) {
+    throw new AuthError('Sign-in is not available right now. Please try again later.');
+  }
+  const auth = firebaseAuth();
+  try {
+    const credential = await signInWithPopup(auth, new GoogleAuthProvider());
+    const idToken = await credential.user.getIdToken();
+    await signOut(auth);
+    return idToken;
+  } catch (error) {
+    if (
+      codeOf(error) === 'auth/popup-closed-by-user' ||
+      codeOf(error) === 'auth/cancelled-popup-request'
+    ) {
+      return null;
     }
     throw firebaseErrorMessage(codeOf(error)) ?? error;
   }
