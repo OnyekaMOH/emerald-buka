@@ -8,9 +8,8 @@ export const LOYALTY_NAIRA_PER_POINT = 200;
 export const SITE = {
   name: 'Emerald Buka',
   tagline: 'Fresh buka meals, ordered in minutes.',
-  // REPLACE: real restaurant details before deployment
-  address: 'REPLACE: restaurant address',
-  phone: 'REPLACE: phone number',
-  email: 'REPLACE: contact email',
-  hours: 'REPLACE: opening hours',
+  address: 'No. 21, Wire Road, Benin City, Edo State',
+  phone: '091555222111',
+  email: 'cohortemeraldgroup@gmail.com',
+  hours: '8am to 6pm',
 } as const;
