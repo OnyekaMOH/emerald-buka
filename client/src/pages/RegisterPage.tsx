@@ -99,6 +99,11 @@ export function RegisterPage() {
         </>
       }
     >
+      <p role="note" className="mb-4 rounded-xl border bg-muted p-3 text-sm">
+        Please create your account with a <strong>Gmail address</strong>. Confirmation emails do not
+        reach Outlook or Yahoo addresses yet.
+      </p>
+
       <form
         noValidate
         onSubmit={(event) => void handleSubmit(onSubmit)(event)}

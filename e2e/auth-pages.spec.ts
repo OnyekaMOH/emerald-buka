@@ -26,3 +26,8 @@ test('the confirmation link brings the customer back to log in', async ({ page }
   await page.goto('/login?confirmed=1');
   await expect(page.getByText('Your email is confirmed. Log in to continue.')).toBeVisible();
 });
+
+test('the register page asks for a Gmail address', async ({ page }) => {
+  await page.goto('/register');
+  await expect(page.getByRole('note')).toContainText('Gmail address');
+});
