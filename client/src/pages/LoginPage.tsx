@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { AuthError } from '../api/auth-errors';
 import { getErrorMessage } from '../api/errors';
 import { Button } from '../components/ui/Button';
@@ -57,6 +57,9 @@ export function LoginPage() {
   usePageTitle('Log in');
 
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  // The confirmation link returns here with ?confirmed=1
+  const justConfirmed = searchParams.get('confirmed') === '1';
   const { status } = useAuth();
   const signIn = useLogin();
   const google = useGoogleLogin();
@@ -113,6 +116,12 @@ export function LoginPage() {
         </>
       }
     >
+      {justConfirmed ? (
+        <p role="status" className="mb-4 rounded-xl border bg-muted p-3 text-sm">
+          Your email is confirmed. Log in to continue.
+        </p>
+      ) : null}
+
       <form
         noValidate
         onSubmit={(event) => void handleSubmit(onSubmit)(event)}
