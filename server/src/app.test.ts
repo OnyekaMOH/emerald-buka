@@ -20,4 +20,9 @@ describe('server app', () => {
     expect(policy).toContain('https://emerald-buka.firebaseapp.com');
     expect(policy).toContain('https://checkout.paystack.com');
   });
+
+  it('lets the Google sign-in popup hand its result back to the page', async () => {
+    const res = await request(createApp()).get('/api/v1/does-not-exist');
+    expect(res.headers['cross-origin-opener-policy']).toBe('same-origin-allow-popups');
+  });
 });
