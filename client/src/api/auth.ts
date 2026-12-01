@@ -3,7 +3,7 @@ import { AuthError } from './auth-errors';
 import type { AuthUser, LoginInput, RegisterInput } from './auth-types';
 import { readData } from './envelope';
 import { getApiErrorCode, getErrorMessage, getHttpStatus } from './errors';
-import { passwordSignIn } from './firebase-sign-in';
+import { googleSignIn, passwordSignIn, sendConfirmationAfterRegister } from './firebase-sign-in';
 import { http } from './http';
 
 /*
@@ -83,6 +83,20 @@ export async function register(input: RegisterInput): Promise<AuthUser> {
       phone: input.phone,
       password: input.password,
     });
+    // The confirmation link is sent now. The person can sign in once they open it.
+    await sendConfirmationAfterRegister(input.email, input.password);
+    return toAuthUser(response.data);
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/** Sign in with Google. Returns null if the person closed the Google window. */
+export async function googleLogin(): Promise<AuthUser | null> {
+  const idToken = await googleSignIn();
+  if (!idToken) return null;
+  try {
+    const response = await http.post<unknown>('/auth/firebase-login', { idToken });
     return toAuthUser(response.data);
   } catch (error) {
     throw toAuthError(error);

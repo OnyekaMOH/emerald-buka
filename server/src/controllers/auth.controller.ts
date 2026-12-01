@@ -20,7 +20,7 @@ function readRefreshCookie(req: Request): string | undefined {
 export async function register(req: Request, res: Response): Promise<void> {
   const input = registerSchema.parse(req.body); // unknown or extra fields (like "role") are rejected here
   const result = await authService.register(input);
-  setSessionCookies(res, result.accessToken, result.refreshToken);
+  // No login cookies here: the customer must confirm their email address before they can sign in
   res.status(201).json({ success: true, data: result.user });
 }
 

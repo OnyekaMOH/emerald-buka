@@ -6,7 +6,7 @@ import { AuthError } from '../api/auth-errors';
 import { getErrorMessage } from '../api/errors';
 import { Button } from '../components/ui/Button';
 import { TextField } from '../components/ui/TextField';
-import { useLogin } from '../features/auth/auth-mutations';
+import { useGoogleLogin, useLogin } from '../features/auth/auth-mutations';
 import { loginDefaults, loginSchema } from '../features/auth/auth-schemas';
 import type { LoginFormValues } from '../features/auth/auth-schemas';
 import { AuthShell } from '../features/auth/AuthShell';
@@ -35,6 +35,7 @@ export function LoginPage() {
   const location = useLocation();
   const { status } = useAuth();
   const signIn = useLogin();
+  const google = useGoogleLogin();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -64,7 +65,12 @@ export function LoginPage() {
   // A wrong email or password is shown in red on the fields themselves; other problems in an alert
   const wrongCredentials =
     signIn.error instanceof AuthError && signIn.error.code === 'INVALID_CREDENTIALS';
-  const alertMessage = submitError && !wrongCredentials ? submitError : null;
+  const googleMessage = google.isError
+    ? google.error instanceof AuthError
+      ? google.error.message
+      : getErrorMessage(google.error)
+    : null;
+  const alertMessage = (submitError && !wrongCredentials ? submitError : null) ?? googleMessage;
 
   return (
     <AuthShell
@@ -144,6 +150,24 @@ export function LoginPage() {
           Log in
         </Button>
       </form>
+
+      <div className="mt-4 space-y-3">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" />
+          or
+          <span className="h-px flex-1 bg-border" />
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className="w-full"
+          loading={google.isPending}
+          onClick={() => google.mutate()}
+        >
+          Continue with Google
+        </Button>
+      </div>
     </AuthShell>
   );
 }

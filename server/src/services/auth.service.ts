@@ -146,12 +146,23 @@ export async function signInWithFirebase(idToken: string): Promise<AuthResult> {
 
   const refused = () => new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
   let email: string | undefined;
+  let decodedConfirmed: boolean | undefined;
   try {
-    email = (await auth.verifyIdToken(idToken)).email?.toLowerCase();
+    const decoded = await auth.verifyIdToken(idToken);
+    email = decoded.email?.toLowerCase();
+    decodedConfirmed = decoded.email_verified === true;
   } catch {
     throw refused();
   }
   if (!email) throw refused();
+  // Only a confirmed address can sign in: this stops someone who typed your email at sign-up
+  if (decodedConfirmed !== true) {
+    throw new AppError(
+      403,
+      'EMAIL_NOT_CONFIRMED',
+      'Confirm your email first. We have sent a link to your inbox.',
+    );
+  }
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) throw refused(); // a Firebase account with no profile here is not a customer of ours
