@@ -61,6 +61,15 @@ async function moveAccount(email: string, password: string): Promise<void> {
   }
 }
 
+/**
+ * Where the confirmation link sends the customer afterwards: back to our login page, which says the
+ * email is confirmed. Firebase shows a Continue button that leads there.
+ */
+function confirmationSettings() {
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  return { url: `${origin}/login?confirmed=1` };
+}
+
 /** The message for an address that has not been confirmed yet */
 export const NOT_CONFIRMED_MESSAGE = 'Confirm your email first. We have sent a link to your inbox.';
 
@@ -69,7 +78,7 @@ async function signInWithFirebase(email: string, password: string): Promise<stri
   const credential = await signInWithEmailAndPassword(auth, email, password);
   if (!credential.user.emailVerified) {
     // Send the confirmation link again, then leave Firebase signed out: our server starts the session
-    await sendEmailVerification(credential.user).catch(() => undefined);
+    await sendEmailVerification(credential.user, confirmationSettings()).catch(() => undefined);
     await signOut(auth);
     throw new AuthError(NOT_CONFIRMED_MESSAGE, 'EMAIL_NOT_CONFIRMED');
   }
@@ -114,7 +123,7 @@ export async function sendConfirmationAfterRegister(
   const auth = firebaseAuth();
   try {
     const credential = await signInWithEmailAndPassword(auth, email, password);
-    await sendEmailVerification(credential.user);
+    await sendEmailVerification(credential.user, confirmationSettings());
     await signOut(auth);
     return true;
   } catch {

@@ -21,3 +21,8 @@ test('a badly typed email is refused on the field, before anything is sent', asy
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByText('Enter a valid email address.')).toBeVisible();
 });
+
+test('the confirmation link brings the customer back to log in', async ({ page }) => {
+  await page.goto('/login?confirmed=1');
+  await expect(page.getByText('Your email is confirmed. Log in to continue.')).toBeVisible();
+});
