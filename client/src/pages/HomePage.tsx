@@ -4,14 +4,12 @@ import {
   CreditCard,
   ListFilter,
   MapPin,
-  Moon,
   PackageCheck,
   Phone,
   Repeat,
   SlidersHorizontal,
   UtensilsCrossed,
   Award,
-  LayoutDashboard,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { Container } from '../components/layout/Container';
@@ -61,12 +59,6 @@ const FEATURES = [
     title: 'Pickup or rider',
     text: `Pickup is free. Rider delivery is a flat ${formatNaira(RIDER_DELIVERY_FEE_NGN)}.`,
   },
-  {
-    icon: LayoutDashboard,
-    title: 'Owner dashboard',
-    text: 'The restaurant manages meals and order statuses.',
-  },
-  { icon: Moon, title: 'Light and dark', text: 'Comfortable on every device, day or night.' },
 ];
 
 // The restaurant details come from SITE (client/src/lib/constants.ts): change them in ONE place.
@@ -174,7 +166,7 @@ export function HomePage() {
             <h2 className="text-3xl font-extrabold sm:text-4xl">Made for hungry people</h2>
             <p className="text-muted-foreground">Everything you need for a smooth order.</p>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {FEATURES.map((feature) => (
               <li key={feature.title}>
                 <Card className="flex h-full gap-4">
