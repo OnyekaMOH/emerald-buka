@@ -11,7 +11,7 @@ import { loginDefaults, loginSchema } from '../features/auth/auth-schemas';
 import type { LoginFormValues } from '../features/auth/auth-schemas';
 import { AuthShell } from '../features/auth/AuthShell';
 import { useAuth } from '../features/auth/useAuth';
-import { getSafeRedirect } from '../lib/safe-redirect';
+import { getPostLoginPath } from '../lib/safe-redirect';
 import { usePageTitle } from '../lib/use-page-title';
 
 /** The Google "G" logo, in Google's own colours */
@@ -60,7 +60,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   // The confirmation link returns here with ?confirmed=1
   const justConfirmed = searchParams.get('confirmed') === '1';
-  const { status } = useAuth();
+  const { user, status } = useAuth();
   const signIn = useLogin();
   const google = useGoogleLogin();
   const [showPassword, setShowPassword] = useState(false);
@@ -75,9 +75,10 @@ export function LoginPage() {
     mode: 'onTouched',
   });
 
-  // Already signed in (or just signed in): go back to the page they wanted, or to home
+  // Already signed in (or just signed in): admins go to the dashboard; customers go back to the
+  // page they wanted, or to home
   if (status === 'authenticated') {
-    return <Navigate to={getSafeRedirect(location.state)} replace />;
+    return <Navigate to={getPostLoginPath(user?.role, location.state)} replace />;
   }
 
   const onSubmit = (values: LoginFormValues) => {

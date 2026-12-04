@@ -13,6 +13,18 @@ const PRIVATE_PAGES = [
   /^\/checkout\/paystack-return$/,
 ];
 
+/** The admin dashboard: where every admin lands after signing in */
+export const ADMIN_HOME = '/admin';
+
+/**
+ * Where an admin goes after signing in, whatever page they were trying to reach. Customers keep
+ * the normal rules in getSafeRedirect.
+ */
+export function getPostLoginPath(role: string | undefined, state: unknown): string {
+  if (role === 'ADMIN') return ADMIN_HOME;
+  return getSafeRedirect(state);
+}
+
 /**
  * Where to go after signing in. The guard stores the page the person wanted in the router's state
  * ({ from: '/checkout' }). We still check it: only an in-app path is accepted, so a crafted value
