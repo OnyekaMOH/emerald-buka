@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSafeRedirect } from './safe-redirect';
+import { getPostLoginPath, getSafeRedirect } from './safe-redirect';
 
 describe('getSafeRedirect', () => {
   it('goes to the menu when no page was saved', () => {
@@ -26,5 +26,23 @@ describe('getSafeRedirect', () => {
   it('never sends someone to a private page', () => {
     expect(getSafeRedirect({ from: '/orders/12' })).toBe('/');
     expect(getSafeRedirect({ from: '/account' })).toBe('/');
+  });
+});
+
+describe('getPostLoginPath', () => {
+  it('sends an admin to the dashboard when no page was saved', () => {
+    expect(getPostLoginPath('ADMIN', undefined)).toBe('/admin');
+  });
+
+  it('sends an admin to the dashboard even when a page was saved', () => {
+    expect(getPostLoginPath('ADMIN', { from: '/checkout' })).toBe('/admin');
+  });
+
+  it('sends a customer to the menu when no page was saved', () => {
+    expect(getPostLoginPath('CUSTOMER', undefined)).toBe('/');
+  });
+
+  it('sends a customer back to the page they wanted', () => {
+    expect(getPostLoginPath('CUSTOMER', { from: '/checkout' })).toBe('/checkout');
   });
 });
