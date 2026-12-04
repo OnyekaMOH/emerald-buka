@@ -1,4 +1,9 @@
-import { MAX_CART_LINES, MAX_LINE_QUANTITY, MAX_NOTE_LENGTH } from './cart-types';
+import {
+  MAX_CART_LINES,
+  MAX_EXTRA_QUANTITY,
+  MAX_LINE_QUANTITY,
+  MAX_NOTE_LENGTH,
+} from './cart-types';
 import type { CartAddOn, CartLine } from './cart-types';
 
 export const CART_STORAGE_KEY = 'emerald-buka-cart';
@@ -8,7 +13,7 @@ export const CART_STORAGE_KEY = 'emerald-buka-cart';
  * ("jollof-rice") do not exist in the database, so they are discarded once, quietly (D231).
  * Raise this number whenever the saved shape changes.
  */
-const STORAGE_VERSION = 2;
+const STORAGE_VERSION = 3; // 3: extras carry a quantity (older carts are dropped once)
 
 /*
  * localStorage can be edited by the user (or by a bug), so everything read back is UNTRUSTED.
@@ -39,9 +44,11 @@ function isSafeImageUrl(value: unknown): value is string {
 
 function parseAddOn(value: unknown): CartAddOn | null {
   if (!isRecord(value)) return null;
-  const { id, name, price } = value;
+  const { id, name, price, quantity } = value;
   if (!isText(id, 1, 64) || !isText(name, 1, 120) || !isMoney(price)) return null;
-  return { id, name, price };
+  if (typeof quantity !== 'number' || !Number.isInteger(quantity)) return null;
+  if (quantity < 1 || quantity > MAX_EXTRA_QUANTITY) return null;
+  return { id, name, price, quantity };
 }
 
 function parseLine(value: unknown): CartLine | null {

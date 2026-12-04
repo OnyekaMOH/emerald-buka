@@ -12,7 +12,12 @@ test('the features section shows four cards and no owner or theme cards', async 
   const cards = list.locator('h3');
 
   await expect(cards).toHaveCount(4);
-  await expect(cards).toHaveText(['Smart filters', 'Reorder in a tap', 'Loyalty points', 'Pickup or rider']);
+  await expect(cards).toHaveText([
+    'Smart filters',
+    'Reorder in a tap',
+    'Loyalty points',
+    'Pickup or rider',
+  ]);
   await expect(page.getByText('Owner dashboard')).toHaveCount(0);
   await expect(page.getByText('Light and dark')).toHaveCount(0);
 });
@@ -20,7 +25,11 @@ test('the features section shows four cards and no owner or theme cards', async 
 test('the features cards sit in two columns on a desktop screen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  const list = page.getByRole('heading', { name: 'Made for hungry people' }).locator('xpath=following::ul[1]');
-  const columns = await list.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  const list = page
+    .getByRole('heading', { name: 'Made for hungry people' })
+    .locator('xpath=following::ul[1]');
+  const columns = await list.evaluate(
+    (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+  );
   expect(columns).toBe(2);
 });

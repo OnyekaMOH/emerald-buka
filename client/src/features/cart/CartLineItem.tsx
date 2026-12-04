@@ -35,7 +35,8 @@ export function CartLineItem({ line }: { line: CartLine }) {
           <ul className="space-y-0.5 text-sm text-muted-foreground">
             {line.addOns.map((addOn) => (
               <li key={addOn.id}>
-                + {addOn.name} ({addOn.price === 0 ? 'Free' : formatNaira(addOn.price)})
+                + {addOn.quantity > 1 ? `${addOn.quantity} × ` : ''}
+                {addOn.name} ({addOn.price === 0 ? 'Free' : `${formatNaira(addOn.price)} each`})
               </li>
             ))}
           </ul>

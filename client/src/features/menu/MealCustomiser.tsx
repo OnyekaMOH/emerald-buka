@@ -14,7 +14,8 @@ import { AddOnPicker } from './AddOnPicker';
 export function MealCustomiser({ meal }: { meal: Meal }) {
   const { addLine } = useCart();
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // How many of each extra, by extra id (0 or missing = not chosen)
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
   // What happened the last time Add was pressed (null = nothing yet, or the choices changed since)
@@ -23,10 +24,10 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
 
   const soldOut = !meal.isAvailable;
 
-  // Only add-ons that are ticked AND still available count
-  const selectedAddOns = meal.addOns.filter(
-    (addOn) => addOn.isAvailable && selectedIds.includes(addOn.id),
-  );
+  // Only extras that are chosen AND still available count
+  const selectedAddOns = meal.addOns
+    .filter((addOn) => addOn.isAvailable && (quantities[addOn.id] ?? 0) > 0)
+    .map((addOn) => ({ ...addOn, quantity: quantities[addOn.id] ?? 0 }));
 
   // The current choices as a cart line. The total is CALCULATED here, never stored.
   const draftLine: CartLine = {
@@ -35,18 +36,21 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
     name: meal.name,
     imageUrl: meal.imageUrl,
     unitPrice: meal.price,
-    addOns: selectedAddOns.map(({ id, name, price }) => ({ id, name, price })),
+    addOns: selectedAddOns.map(({ id, name, price, quantity: extraQuantity }) => ({
+      id,
+      name,
+      price,
+      quantity: extraQuantity,
+    })),
     quantity,
     note: note.trim(),
   };
   const total = getLineTotal(draftLine);
 
   // Any change hides the old message
-  const toggleAddOn = (addOnId: string) => {
+  const changeAddOn = (addOnId: string, next: number) => {
     setAddResult(null);
-    setSelectedIds((previous) =>
-      previous.includes(addOnId) ? previous.filter((id) => id !== addOnId) : [...previous, addOnId],
-    );
+    setQuantities((previous) => ({ ...previous, [addOnId]: next }));
   };
 
   const changeQuantity = (next: number) => {
@@ -60,7 +64,11 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
     setAddedSummary(
       `${draftLine.quantity} × ${draftLine.name}` +
         (draftLine.addOns.length > 0
-          ? ` with ${draftLine.addOns.map((addOn) => addOn.name).join(', ')}`
+          ? ` with ${draftLine.addOns
+              .map((addOn) =>
+                addOn.quantity > 1 ? `${addOn.quantity} × ${addOn.name}` : addOn.name,
+              )
+              .join(', ')}`
           : '') +
         `, ${formatNaira(total)}`,
     );
@@ -71,8 +79,8 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
     <div className="space-y-6">
       <AddOnPicker
         addOns={meal.addOns}
-        selectedIds={selectedIds}
-        onToggle={toggleAddOn}
+        quantities={quantities}
+        onChange={changeAddOn}
         disabled={soldOut}
       />
 
@@ -120,8 +128,11 @@ export function MealCustomiser({ meal }: { meal: Meal }) {
         </div>
         {selectedAddOns.map((addOn) => (
           <div key={addOn.id} className="flex justify-between gap-4 text-muted-foreground">
-            <dt>+ {addOn.name}</dt>
-            <dd>{addOn.price === 0 ? 'Free' : formatNaira(addOn.price)}</dd>
+            <dt>
+              + {addOn.quantity > 1 ? `${addOn.quantity} × ` : ''}
+              {addOn.name}
+            </dt>
+            <dd>{addOn.price === 0 ? 'Free' : formatNaira(addOn.price * addOn.quantity)}</dd>
           </div>
         ))}
         <div className="flex justify-between gap-4 text-muted-foreground">

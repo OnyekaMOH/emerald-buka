@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FULFILLMENT_TYPES, ORDER_STATUSES } from '../constants';
+import { MAX_EXTRA_QUANTITY } from '../order-rules';
 import { idSchema, paginationQuerySchema } from './common';
 import { phoneSchema } from './auth';
 
@@ -15,7 +16,17 @@ const orderDetailsShape = {
         .object({
           mealId: idSchema,
           quantity: z.number().int().min(1).max(50),
-          addOnIds: z.array(idSchema).max(10),
+          // Each extra with how many of it on ONE plate. Zero is not sent: leave the extra out.
+          addOns: z
+            .array(
+              z
+                .object({
+                  addOnId: idSchema,
+                  quantity: z.number().int().min(1).max(MAX_EXTRA_QUANTITY),
+                })
+                .strict(),
+            )
+            .max(10),
           note: z.string().trim().max(200).optional(),
         })
         .strict(),

@@ -1,4 +1,10 @@
-import { calcDeliveryFee, calcLineTotal, calcPoints } from '@buka/shared';
+import {
+  MAX_EXTRAS_PER_PLATE,
+  calcDeliveryFee,
+  calcLineTotal,
+  calcPoints,
+  countExtras,
+} from '@buka/shared';
 import type { CreateOrderInput, FulfillmentType, Order } from '@buka/shared';
 import { Prisma } from '@prisma/client';
 import { AppError } from '../lib/app-error';
@@ -49,7 +55,7 @@ export interface PricedLine {
   unitPrice: number;
   quantity: number;
   note: string | null;
-  addOns: { id: string; name: string; price: number }[];
+  addOns: { id: string; name: string; price: number; quantity: number }[];
 }
 
 /** The order details without any payment reference (what POST /payments/paystack/start receives) */
@@ -118,7 +124,12 @@ export function toOrder(order: OrderWithRelations): Order {
       unitPrice: item.unitPrice,
       quantity: item.quantity,
       note: item.note,
-      addOns: item.addOns.map((addOn) => ({ id: addOn.id, name: addOn.name, price: addOn.price })),
+      addOns: item.addOns.map((addOn) => ({
+        id: addOn.id,
+        name: addOn.name,
+        price: addOn.price,
+        quantity: addOn.quantity,
+      })),
     })),
     events: order.events.map((event) => ({
       id: event.id,
@@ -163,18 +174,18 @@ function priceLine(
   if (!meal.isAvailable) {
     throw new AppError(409, 'MEAL_UNAVAILABLE', `${meal.name} is sold out right now.`);
   }
-  if (new Set(item.addOnIds).size !== item.addOnIds.length) {
-    throw badRequest(`items.${index}.addOnIds`, 'Choose each extra only once.');
+  if (new Set(item.addOns.map((addOn) => addOn.addOnId)).size !== item.addOns.length) {
+    throw badRequest(`items.${index}.addOns`, 'Choose each extra only once.');
+  }
+  if (countExtras(item.addOns) > MAX_EXTRAS_PER_PLATE) {
+    throw badRequest(`items.${index}.addOns`, 'There are too many extras on one plate.');
   }
 
   const addOns: PricedLine['addOns'] = [];
-  for (const addOnId of item.addOnIds) {
-    const addOn = meal.addOns.find((candidate) => candidate.id === addOnId);
+  for (const chosen of item.addOns) {
+    const addOn = meal.addOns.find((candidate) => candidate.id === chosen.addOnId);
     if (!addOn) {
-      throw badRequest(
-        `items.${index}.addOnIds`,
-        'One of the extras is not offered with this meal.',
-      );
+      throw badRequest(`items.${index}.addOns`, 'One of the extras is not offered with this meal.');
     }
     if (!addOn.isAvailable) {
       throw new AppError(
@@ -183,7 +194,12 @@ function priceLine(
         `An extra for ${meal.name} is unavailable right now.`,
       );
     }
-    addOns.push({ id: addOn.id, name: addOn.name, price: addOn.price });
+    addOns.push({
+      id: addOn.id,
+      name: addOn.name,
+      price: addOn.price, // the price of ONE, today
+      quantity: chosen.quantity,
+    });
   }
 
   return {
@@ -215,11 +231,7 @@ export async function priceOrder(
   let subtotal = 0;
   for (const [index, item] of input.items.entries()) {
     const line = priceLine(item, index, mealById.get(item.mealId));
-    subtotal += calcLineTotal(
-      line.unitPrice,
-      line.addOns.map((addOn) => addOn.price),
-      line.quantity,
-    );
+    subtotal += calcLineTotal(line.unitPrice, line.addOns, line.quantity);
     lines.push(line);
   }
   if (subtotal > MAX_ORDER_SUBTOTAL) {
@@ -286,6 +298,7 @@ export async function saveOrder(
                 addOnId: addOn.id,
                 name: addOn.name,
                 price: addOn.price,
+                quantity: addOn.quantity,
               })),
             },
           })),

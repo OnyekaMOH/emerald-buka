@@ -62,7 +62,13 @@ const orderSnapshotSchema = z.object({
           quantity: z.number().int().positive(),
           note: z.string().nullable(),
           addOns: z.array(
-            z.object({ id: z.string(), name: z.string(), price: z.number().int().nonnegative() }),
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              price: z.number().int().nonnegative(),
+              // Snapshots saved before extras had quantities count as one
+              quantity: z.number().int().positive().default(1),
+            }),
           ),
         }),
       )

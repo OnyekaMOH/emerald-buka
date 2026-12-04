@@ -21,7 +21,7 @@ export function buildOrderInput(
     deliveryNote: isDelivery ? values.deliveryNote.trim() : '',
     items: lines.map((line) => ({
       mealId: line.mealId,
-      addOnIds: line.addOns.map((addOn) => addOn.id),
+      addOns: line.addOns.map((addOn) => ({ addOnId: addOn.id, quantity: addOn.quantity })),
       quantity: line.quantity,
       note: line.note,
     })),
