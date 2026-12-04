@@ -31,3 +31,9 @@ test('the register page asks for a Gmail address', async ({ page }) => {
   await page.goto('/register');
   await expect(page.getByRole('note')).toContainText('Gmail address');
 });
+
+test('opening the sign-in page without a link sends the person to log in', async ({ page }) => {
+  await page.goto('/finish-sign-in');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+});

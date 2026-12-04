@@ -3,7 +3,12 @@ import { AuthError } from './auth-errors';
 import type { AuthUser, LoginInput, RegisterInput } from './auth-types';
 import { readData } from './envelope';
 import { getApiErrorCode, getErrorMessage, getHttpStatus } from './errors';
-import { googleSignIn, passwordSignIn, sendConfirmationAfterRegister } from './firebase-sign-in';
+import {
+  completeEmailLinkSignIn,
+  googleSignIn,
+  passwordSignIn,
+  sendSignInLinkAfterRegister,
+} from './firebase-sign-in';
 import { http } from './http';
 
 /*
@@ -83,8 +88,27 @@ export async function register(input: RegisterInput): Promise<AuthUser> {
       phone: input.phone,
       password: input.password,
     });
-    // The confirmation link is sent now. The person can sign in once they open it.
-    await sendConfirmationAfterRegister(input.email, input.password);
+    // The sign-in link is sent now. Opening it confirms the address and signs the person in.
+    await sendSignInLinkAfterRegister(input.email);
+    return toAuthUser(response.data);
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+/** The result of opening a sign-in link: signed in, the email is needed, or not a link at all */
+export type EmailLinkResult = AuthUser | { needsEmail: true } | null;
+
+/**
+ * Opened from the sign-in link email. Signs the customer in on this device with no password. If this
+ * device does not know the email, it returns { needsEmail: true } so the page can ask for it.
+ */
+export async function finishEmailLinkSignIn(typedEmail?: string): Promise<EmailLinkResult> {
+  const step = await completeEmailLinkSignIn(typedEmail);
+  if (step.kind === 'not-a-link') return null;
+  if (step.kind === 'needs-email') return { needsEmail: true };
+  try {
+    const response = await http.post<unknown>('/auth/firebase-login', { idToken: step.idToken });
     return toAuthUser(response.data);
   } catch (error) {
     throw toAuthError(error);

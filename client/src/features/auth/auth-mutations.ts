@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { googleLogin, login, logout, register } from '../../api/auth';
+import { finishEmailLinkSignIn, googleLogin, login, logout, register } from '../../api/auth';
 import type { AuthUser } from '../../api/auth-types';
 import { authKeys } from './auth-keys';
 
@@ -30,6 +30,17 @@ export function useLogin() {
 export function useRegister() {
   return useMutation({
     mutationFn: register,
+  });
+}
+
+/** The sign-in link page. Signs the customer in when the link is valid. */
+export function useFinishEmailLink() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (typedEmail?: string) => finishEmailLinkSignIn(typedEmail),
+    onSuccess: (result) => {
+      if (result && !('needsEmail' in result)) setSignedInUser(queryClient, result);
+    },
   });
 }
 
