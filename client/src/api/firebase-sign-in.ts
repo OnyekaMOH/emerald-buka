@@ -1,8 +1,10 @@
 import {
   GoogleAuthProvider,
-  sendEmailVerification,
+  isSignInWithEmailLink,
   sendPasswordResetEmail,
+  sendSignInLinkToEmail,
   signInWithEmailAndPassword,
+  signInWithEmailLink,
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
@@ -61,24 +63,70 @@ async function moveAccount(email: string, password: string): Promise<void> {
   }
 }
 
+/** The page the sign-in link opens. It signs the customer in, on any device. */
+export const FINISH_SIGN_IN_PATH = '/finish-sign-in';
+
+/** Remembers the email on this device, so the link can sign in without asking for it again */
+const EMAIL_KEY = 'emerald-buka:email-for-sign-in';
+
+function rememberEmail(email: string): void {
+  try {
+    window.localStorage.setItem(EMAIL_KEY, email);
+  } catch {
+    // Private browsing can refuse storage: the page will ask for the email instead
+  }
+}
+
+function recalledEmail(): string | null {
+  try {
+    return window.localStorage.getItem(EMAIL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function forgetEmail(): void {
+  try {
+    window.localStorage.removeItem(EMAIL_KEY);
+  } catch {
+    // Nothing to forget if storage is blocked
+  }
+}
+
 /**
- * Where the confirmation link sends the customer afterwards: back to our login page, which says the
- * email is confirmed. Firebase shows a Continue button that leads there.
+ * Where the sign-in link sends the customer: a page on our site that signs them in. The link works
+ * as proof of the inbox, so it confirms the address too.
  */
-function confirmationSettings() {
+function signInLinkSettings() {
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  return { url: `${origin}/login?confirmed=1` };
+  return { url: `${origin}${FINISH_SIGN_IN_PATH}`, handleCodeInApp: true };
 }
 
 /** The message for an address that has not been confirmed yet */
-export const NOT_CONFIRMED_MESSAGE = 'Confirm your email first. We have sent a link to your inbox.';
+export const NOT_CONFIRMED_MESSAGE =
+  'Confirm your email first. We have sent a sign-in link to your inbox.';
+
+/**
+ * Emails a sign-in link. It needs no password and no signed-in state, so it works after registering
+ * and when a login is refused for an unconfirmed address.
+ */
+export async function sendSignInLink(email: string): Promise<boolean> {
+  if (!firebaseConfigured) return false;
+  try {
+    await sendSignInLinkToEmail(firebaseAuth(), email, signInLinkSettings());
+    rememberEmail(email);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function signInWithFirebase(email: string, password: string): Promise<string> {
   const auth = firebaseAuth();
   const credential = await signInWithEmailAndPassword(auth, email, password);
   if (!credential.user.emailVerified) {
-    // Send the confirmation link again, then leave Firebase signed out: our server starts the session
-    await sendEmailVerification(credential.user, confirmationSettings()).catch(() => undefined);
+    // Send a sign-in link, then leave Firebase signed out: our server starts the session
+    await sendSignInLink(email);
     await signOut(auth);
     throw new AuthError(NOT_CONFIRMED_MESSAGE, 'EMAIL_NOT_CONFIRMED');
   }
@@ -111,23 +159,49 @@ export async function passwordSignIn(email: string, password: string): Promise<s
   }
 }
 
+/** Right after registering: emails the sign-in link. Returns false if the link could not be sent. */
+export async function sendSignInLinkAfterRegister(email: string): Promise<boolean> {
+  return sendSignInLink(email);
+}
+
+/** What the sign-in link page found */
+export type EmailLinkStep =
+  | { kind: 'signed-in'; idToken: string }
+  | { kind: 'needs-email' }
+  | { kind: 'not-a-link' };
+
 /**
- * Right after registering: the server created the Firebase account, so the website signs in once to
- * send the confirmation link, then signs out again. Returns false if the link could not be sent.
+ * The sign-in link page. If the address is a sign-in link, returns the proof for our server. If this
+ * device does not know the email (the link was opened on another device), asks for it again.
  */
-export async function sendConfirmationAfterRegister(
-  email: string,
-  password: string,
-): Promise<boolean> {
-  if (!firebaseConfigured) return false;
+export async function completeEmailLinkSignIn(typedEmail?: string): Promise<EmailLinkStep> {
+  if (!firebaseConfigured) {
+    throw new AuthError('Sign-in is not available right now. Please try again later.');
+  }
   const auth = firebaseAuth();
+  const link = window.location.href;
+  if (!isSignInWithEmailLink(auth, link)) return { kind: 'not-a-link' };
+
+  const email = recalledEmail() ?? typedEmail?.trim();
+  if (!email) return { kind: 'needs-email' };
+
   try {
-    const credential = await signInWithEmailAndPassword(auth, email, password);
-    await sendEmailVerification(credential.user, confirmationSettings());
+    const credential = await signInWithEmailLink(auth, email, link);
+    const idToken = await credential.user.getIdToken();
     await signOut(auth);
-    return true;
-  } catch {
-    return false;
+    forgetEmail();
+    return { kind: 'signed-in', idToken };
+  } catch (error) {
+    const code = codeOf(error);
+    if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code') {
+      throw new AuthError(
+        'This sign-in link has expired or was already used. Log in with your email and password to get a new one.',
+      );
+    }
+    if (code === 'auth/invalid-email') {
+      throw new AuthError('That email does not match this link. Check it and try again.');
+    }
+    throw firebaseErrorMessage(code) ?? error;
   }
 }
 

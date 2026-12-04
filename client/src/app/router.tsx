@@ -11,6 +11,7 @@ import { AdminMenuPage } from '../pages/AdminMenuPage';
 import { AdminOrdersPage } from '../pages/AdminOrdersPage';
 import { CartPage } from '../pages/CartPage';
 import { CheckoutPage } from '../pages/CheckoutPage';
+import { FinishSignInPage } from '../pages/FinishSignInPage';
 import { HomePage } from '../pages/HomePage';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { LoginPage } from '../pages/LoginPage';
@@ -39,6 +40,7 @@ export function AppRouter() {
             <Route path="login" element={<LoginPage />} />
             <Route path="forgot-password" element={<ForgotPasswordPage />} />
             <Route path="register" element={<RegisterPage />} />
+            <Route path="finish-sign-in" element={<FinishSignInPage />} />
 
             {/* Signed-in people only (customers and admins). Others are sent to /login. */}
             <Route element={<RequireAuth />}>
