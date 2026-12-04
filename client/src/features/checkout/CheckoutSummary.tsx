@@ -61,7 +61,12 @@ export function CheckoutSummary({
               </p>
               {line.addOns.length > 0 ? (
                 <p className="text-muted-foreground">
-                  + {line.addOns.map((addOn) => addOn.name).join(', ')}
+                  +{' '}
+                  {line.addOns
+                    .map((addOn) =>
+                      addOn.quantity > 1 ? `${addOn.quantity} × ${addOn.name}` : addOn.name,
+                    )
+                    .join(', ')}
                 </p>
               ) : null}
             </div>

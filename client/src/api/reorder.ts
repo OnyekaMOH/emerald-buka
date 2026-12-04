@@ -17,7 +17,12 @@ const reorderPlanSchema = z.object({
       imageUrl: z.string(),
       unitPrice: z.number().int().min(0),
       addOns: z.array(
-        z.object({ id: z.string(), name: z.string(), price: z.number().int().min(0) }),
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          price: z.number().int().min(0),
+          quantity: z.number().int().min(1),
+        }),
       ),
       quantity: z.number().int().min(1),
       note: z.string(),

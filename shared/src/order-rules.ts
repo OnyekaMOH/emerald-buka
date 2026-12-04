@@ -10,10 +10,28 @@ export function calcPoints(foodSubtotal: number): number {
   return Math.floor(foodSubtotal / POINTS_PER_NAIRA);
 }
 
-// One order line: (meal price + chosen add-ons) x quantity
-export function calcLineTotal(unitPrice: number, addOnPrices: number[], quantity: number): number {
-  const addOnTotal = addOnPrices.reduce((sum, p) => sum + p, 0);
+/** Most of one extra (for example, 2 Extra chicken) on one plate */
+export const MAX_EXTRA_QUANTITY = 5;
+
+/** Most extras, counted together, on one plate */
+export const MAX_EXTRAS_PER_PLATE = 10;
+
+/**
+ * One order line: (meal price + each chosen extra's price x how many of it) x quantity.
+ * The extras are per plate, so a line of 2 plates with 1 Extra chicken costs 2 x (meal + chicken).
+ */
+export function calcLineTotal(
+  unitPrice: number,
+  addOns: { price: number; quantity: number }[],
+  quantity: number,
+): number {
+  const addOnTotal = addOns.reduce((sum, addOn) => sum + addOn.price * addOn.quantity, 0);
   return (unitPrice + addOnTotal) * quantity;
+}
+
+/** How many extras are on one plate, counting each extra by its quantity */
+export function countExtras(addOns: { quantity: number }[]): number {
+  return addOns.reduce((sum, addOn) => sum + addOn.quantity, 0);
 }
 
 // The state machine. The SERVER enforces it; the UI uses it only to decide which buttons to show.

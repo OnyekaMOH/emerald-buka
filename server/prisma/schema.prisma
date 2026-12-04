@@ -55,8 +55,8 @@ model User {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid())
-  userId    String
+  id         String    @id @default(uuid())
+  userId     String
   tokenHash  String    @unique
   expiresAt  DateTime
   revokedAt  DateTime?
@@ -141,7 +141,6 @@ model Order {
   @@unique([userId, paymentReference])
   @@index([userId, placedAt])
   @@index([status, placedAt])
-
 }
 
 model OrderItem {
@@ -165,7 +164,8 @@ model OrderItemAddOn {
   orderItemId String
   addOnId     String?
   name        String
-  price       Int
+  price       Int // the price of ONE of this extra, as it was when the order was placed
+  quantity    Int     @default(1) // how many of this extra on one plate
 
   orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
 
@@ -202,15 +202,15 @@ model LoyaltyTransaction {
 
 // ───────── Idempotency (a repeated request with the same key returns the first answer) ─────────
 model IdempotencyRecord {
-  id          String    @id @default(uuid())
-  scope       String // the signed-in person's id, so one person's key can never answer another
-  key         String
-  requestHash String // a fingerprint of the request: the same key with a different request is refused
+  id             String   @id @default(uuid())
+  scope          String // the signed-in person's id, so one person's key can never answer another
+  key            String
+  requestHash    String // a fingerprint of the request: the same key with a different request is refused
   // The saved answer. Empty (null) while the first request is still running.
   responseStatus Int?
   responseBody   Json?
   expiresAt      DateTime
-  createdAt      DateTime  @default(now())
+  createdAt      DateTime @default(now())
 
   @@unique([scope, key])
   @@index([expiresAt])

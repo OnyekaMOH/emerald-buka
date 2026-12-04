@@ -166,9 +166,7 @@ export async function sendSignInLinkAfterRegister(email: string): Promise<boolea
 
 /** What the sign-in link page found */
 export type EmailLinkStep =
-  | { kind: 'signed-in'; idToken: string }
-  | { kind: 'needs-email' }
-  | { kind: 'not-a-link' };
+  { kind: 'signed-in'; idToken: string } | { kind: 'needs-email' } | { kind: 'not-a-link' };
 
 /**
  * The sign-in link page. If the address is a sign-in link, returns the proof for our server. If this

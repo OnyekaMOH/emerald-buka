@@ -74,7 +74,7 @@ export function toOrderDetailsBody(input: Omit<OrderInput, 'paymentReference'>) 
     items: input.items.map((item) => ({
       mealId: item.mealId,
       quantity: item.quantity,
-      addOnIds: item.addOnIds,
+      addOns: item.addOns,
       ...(item.note ? { note: item.note } : {}),
     })),
     contactPhone: input.phone,

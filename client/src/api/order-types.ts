@@ -3,7 +3,8 @@ import type { FulfillmentType, OrderStatus } from '@buka/shared';
 /** One cart line as the SERVER needs it. Note: no price anywhere, the server looks prices up itself. */
 export interface OrderItemInput {
   mealId: string;
-  addOnIds: string[];
+  /** Each extra with how many of it on one plate */
+  addOns: { addOnId: string; quantity: number }[];
   quantity: number;
   note: string;
 }
@@ -32,8 +33,6 @@ export interface OrderInput {
 export interface PlacedOrderItem {
   /** Which menu meal this line was */
   mealId: string;
-  /** Which add-ons were chosen */
-  addOnIds: string[];
   name: string;
   quantity: number;
   addOnNames: string[];

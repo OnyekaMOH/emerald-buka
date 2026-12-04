@@ -44,16 +44,14 @@ export function toPlacedOrder(order: Order | AdminOrder): PlacedOrder {
     deliveryNote: [order.landmark, order.note].filter(Boolean).join('. ') || null,
     items: order.items.map((item) => ({
       mealId: item.mealId,
-      addOnIds: item.addOns.map((addOn) => addOn.id),
       name: item.mealName, // the name and prices as they were when the order was placed
       quantity: item.quantity,
-      addOnNames: item.addOns.map((addOn) => addOn.name),
-      note: item.note ?? '',
-      lineTotal: calcLineTotal(
-        item.unitPrice,
-        item.addOns.map((addOn) => addOn.price),
-        item.quantity,
+      // "2 × Extra chicken" when there is more than one of it, otherwise just the name
+      addOnNames: item.addOns.map((addOn) =>
+        addOn.quantity > 1 ? `${addOn.quantity} × ${addOn.name}` : addOn.name,
       ),
+      note: item.note ?? '',
+      lineTotal: calcLineTotal(item.unitPrice, item.addOns, item.quantity),
     })),
     subtotal: order.subtotal,
     deliveryFee: order.deliveryFee,

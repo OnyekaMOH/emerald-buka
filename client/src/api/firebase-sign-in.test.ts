@@ -178,11 +178,7 @@ describe('completeEmailLinkSignIn', () => {
       kind: 'signed-in',
       idToken: 'link-token-0123456789012345',
     });
-    expect(linkSignIn).toHaveBeenCalledWith(
-      { fake: true },
-      'ada@example.test',
-      pageHref.value,
-    );
+    expect(linkSignIn).toHaveBeenCalledWith({ fake: true }, 'ada@example.test', pageHref.value);
     expect(signOutFn).toHaveBeenCalled();
     expect(storage.has('emerald-buka:email-for-sign-in')).toBe(false);
   });
@@ -202,11 +198,7 @@ describe('completeEmailLinkSignIn', () => {
       kind: 'signed-in',
       idToken: 'typed-token-0123456789012345',
     });
-    expect(linkSignIn).toHaveBeenCalledWith(
-      { fake: true },
-      'ada@example.test',
-      pageHref.value,
-    );
+    expect(linkSignIn).toHaveBeenCalledWith({ fake: true }, 'ada@example.test', pageHref.value);
   });
 
   it('explains an expired or already used link', async () => {

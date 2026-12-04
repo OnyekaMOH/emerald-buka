@@ -51,7 +51,14 @@ export const orderItemSchema = z.object({
   unitPrice: z.number().int(),
   quantity: z.number().int(),
   note: z.string().nullable(),
-  addOns: z.array(z.object({ id: z.string(), name: z.string(), price: z.number().int() })),
+  addOns: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      price: z.number().int(),
+      quantity: z.number().int().min(1),
+    }),
+  ),
 });
 
 export const orderSchema = z.object({

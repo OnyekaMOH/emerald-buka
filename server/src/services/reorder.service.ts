@@ -1,4 +1,4 @@
-import { calcLineTotal } from '@buka/shared';
+import { MAX_EXTRA_QUANTITY, calcLineTotal } from '@buka/shared';
 import { prisma } from '../lib/prisma';
 import { orderNotFound } from './orders.service';
 
@@ -21,7 +21,7 @@ export interface ReorderLine {
   imageUrl: string;
   /** TODAY's price, never the old one */
   unitPrice: number;
-  addOns: { id: string; name: string; price: number }[];
+  addOns: { id: string; name: string; price: number; quantity: number }[];
   quantity: number;
   note: string;
 }
@@ -85,7 +85,17 @@ export async function buildReorderPlan(userId: string, orderNumber: number): Pro
           ? undefined
           : meal.addOns.find((candidate) => candidate.id === old.addOnId);
       if (current && current.isAvailable) {
-        addOns.push({ id: current.id, name: current.name, price: current.price });
+        // Same number of each extra as last time, up to today's per-extra limit
+        const extraQuantity = Math.min(old.quantity, MAX_EXTRA_QUANTITY);
+        if (extraQuantity < old.quantity) {
+          adjustments.push(`${meal.name}: ${current.name} limited to ${MAX_EXTRA_QUANTITY}.`);
+        }
+        addOns.push({
+          id: current.id,
+          name: current.name,
+          price: current.price,
+          quantity: extraQuantity,
+        });
       } else {
         dropped.push(old.name);
       }
@@ -104,16 +114,8 @@ export async function buildReorderPlan(userId: string, orderNumber: number): Pro
     }
 
     // Only call it a price change when nothing else explains the difference
-    const before = calcLineTotal(
-      item.unitPrice,
-      item.addOns.map((addOn) => addOn.price),
-      item.quantity,
-    );
-    const after = calcLineTotal(
-      meal.price,
-      addOns.map((addOn) => addOn.price),
-      quantity,
-    );
+    const before = calcLineTotal(item.unitPrice, item.addOns, item.quantity);
+    const after = calcLineTotal(meal.price, addOns, quantity);
     if (dropped.length === 0 && quantity === item.quantity && after !== before)
       pricesChanged = true;
 
