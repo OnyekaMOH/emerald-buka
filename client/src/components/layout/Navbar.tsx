@@ -17,11 +17,11 @@ const NAV_LINKS = [
 ];
 
 const iconButtonClass =
-  'group relative inline-flex size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+  'group relative inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return cn(
-    'inline-flex h-10 items-center rounded-xl px-3.5 text-sm font-semibold transition-colors',
+    'inline-flex h-11 items-center rounded-xl px-3.5 text-sm font-semibold transition-colors',
     isActive
       ? 'bg-primary/10 text-primary'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -85,7 +85,7 @@ export function Navbar() {
         scrolled && 'shadow-soft',
       )}
     >
-      <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
+      <Container className="flex h-16 items-center justify-between gap-1 min-[360px]:gap-2 sm:gap-4">
         <Logo />
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -96,7 +96,7 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-0.5 sm:gap-1">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <Link
             to="/cart"
             aria-label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}

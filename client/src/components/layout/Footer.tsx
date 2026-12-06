@@ -1,12 +1,20 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../features/auth/useAuth';
-import { SITE } from '../../lib/constants';
+import { Mail, MapPin } from 'lucide-react';
+import { GMAIL_COMPOSE_URL, SITE } from '../../lib/constants';
+import { TikTokIcon } from '../ui/TikTokIcon';
 import { Container } from './Container';
 import { Logo } from './Logo';
 
-/** inline-flex + padding: a comfortable tap target on phones */
+/** At least 44 px tall and wide enough to tap comfortably on phones */
 const footerLink =
-  'inline-flex rounded-md py-1.5 underline-offset-4 transition-colors hover:text-foreground hover:underline';
+  'inline-flex min-h-11 min-w-11 items-center rounded-md px-1 underline-offset-4 transition-colors hover:text-foreground hover:underline';
+
+/** One row in the contact list: the same height and icon column for every row, so the list lines up */
+const rowClass = 'flex min-h-11 items-center gap-3 break-words';
+/** A row that is also a link: the whole row is the tap target */
+const linkRowClass = `${rowClass} rounded-md underline-offset-4 transition-colors hover:text-foreground hover:underline`;
+const iconClass = 'size-4 shrink-0';
 
 export function Footer() {
   // Someone who is already signed in gets a link to their account, not to the login page
@@ -22,7 +30,7 @@ export function Footer() {
 
         <nav aria-label="Footer" className="space-y-3">
           <h2 className="text-sm font-bold">Explore</h2>
-          <ul className="-my-1 text-sm text-muted-foreground">
+          <ul className="text-sm text-muted-foreground">
             <li>
               <Link className={footerLink} to="/menu">
                 Menu
@@ -54,11 +62,38 @@ export function Footer() {
 
         <div className="space-y-3">
           <h2 className="text-sm font-bold">Visit or contact us</h2>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li className="break-words">{SITE.address}</li>
-            <li>{SITE.phone}</li>
-            <li className="break-all">{SITE.email}</li>
-            <li>{SITE.hours}</li>
+          <ul className="text-sm text-muted-foreground">
+            <li className={rowClass}>
+              <MapPin className={iconClass} aria-hidden="true" />
+              <span>{SITE.address}</span>
+            </li>
+            <li>
+              {/* Opens Gmail in a new tab with the restaurant's address already filled in */}
+              <a
+                href={GMAIL_COMPOSE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Email us on Gmail: ${SITE.email} (opens in a new tab)`}
+                className={linkRowClass}
+              >
+                <Mail className={iconClass} aria-hidden="true" />
+                <span>{SITE.email}</span>
+              </a>
+            </li>
+            {SITE.tiktokUrl ? (
+              <li>
+                <a
+                  href={SITE.tiktokUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Emerald Buka on TikTok (opens in a new tab)"
+                  className={linkRowClass}
+                >
+                  <TikTokIcon className={iconClass} />
+                  <span>TikTok: @emerald.buka</span>
+                </a>
+              </li>
+            ) : null}
           </ul>
         </div>
       </Container>
