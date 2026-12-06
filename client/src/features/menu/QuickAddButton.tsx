@@ -51,7 +51,7 @@ export function QuickAddButton({ meal }: { meal: Meal }) {
         aria-label={`Add ${meal.name} to cart`}
         className={cn(
           // z-10: the whole card is one big link (see MealCard); this button must sit above it
-          'relative z-10 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors active:scale-95',
+          'relative z-10 inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors active:scale-95',
           done
             ? 'bg-primary text-primary-foreground'
             : 'bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground',

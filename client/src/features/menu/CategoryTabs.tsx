@@ -9,7 +9,7 @@ interface CategoryTabsProps {
 
 function tabClass(active: boolean) {
   return cn(
-    'inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors',
+    'inline-flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors',
     active
       ? 'border-primary bg-primary text-primary-foreground shadow-soft'
       : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -41,6 +41,10 @@ export function CategoryTabs({ categories, activeSlug, onSelect }: CategoryTabsP
           </button>
         ))}
       </div>
+      {/* Tells phone users the row goes further than the screen */}
+      <p className="mt-1 text-xs text-muted-foreground sm:hidden">
+        Swipe sideways to see all categories.
+      </p>
     </nav>
   );
 }
